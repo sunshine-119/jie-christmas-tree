@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto';
+import legacy from '@vitejs/plugin-legacy';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 import { photoLibrary } from './scripts/vite-photo-library';
@@ -44,7 +45,13 @@ function contentSecurityPolicy(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [contentSecurityPolicy(), photoLibrary()],
+  plugins: [
+    // 微信内置浏览器（尤其 Android X5）可能不支持 ES Module，生成 nomodule 经典脚本兜底。
+    // 必须放在 CSP 插件前面，让 CSP 能算到它注入的内联脚本哈希。
+    legacy({ targets: ['defaults', 'not IE 11'] }),
+    contentSecurityPolicy(),
+    photoLibrary(),
+  ],
   // 产物使用相对路径：dist 可以直接作为站点根目录，也可以整体放进任意子目录
   // （例如本地静态服务器访问 /dist/index.html）而无需重新构建
   base: './',
