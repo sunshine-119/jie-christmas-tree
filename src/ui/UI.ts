@@ -79,10 +79,12 @@ class UiController implements UI {
     this.root = root;
     this.actions = actions;
     root.classList.add('ui');
+    // 窄屏（手机）默认收起右侧卡片，把画面留给圣诞树；桌面默认展开。
+    const narrow = window.matchMedia('(max-width: 760px)').matches;
     root.innerHTML = `
       <header class="brand">
         <span class="brand__mark">${ICONS.tree}</span>
-        <span class="brand__text"><strong>Aurora Tree</strong><em>极光粒子圣诞树</em></span>
+        <span class="brand__text"><strong>Aurora Tree</strong><em>婕宝的极光粒子圣诞树</em></span>
         <span class="brand__meta">
           <span class="chip" data-testid="quality-chip">高画质</span>
           <span class="chip" data-testid="fps-chip">— FPS</span>
@@ -91,21 +93,26 @@ class UiController implements UI {
       </header>
 
       <div class="title-sub" data-testid="title-sub">
-        <p class="title-sub__cn">用双手，点亮圣诞</p>
+        <p class="title-sub__cn">送给婕宝 · 用双手点亮圣诞</p>
         <p class="title-sub__en">Gesture · Controlled · Particle · Art</p>
       </div>
 
-      <nav class="panel glass" aria-label="效果控制">
+      <nav class="panel glass" aria-label="效果控制" data-interactive>
+        <button class="panel__toggle" type="button" data-testid="btn-panel-toggle" aria-expanded="true" aria-controls="panel-tools" aria-label="收起工具栏">
+          <span class="panel__chevron">${ICONS.chevron}</span>
+        </button>
         <input class="panel__file" type="file" accept="image/png,image/jpeg,image/webp" multiple data-testid="file-input" />
-        <button class="tool" type="button" data-testid="btn-upload" data-tip="上传照片，生成拍立得卡片"></button>
-        <button class="tool" type="button" data-testid="btn-replay" data-tip="重播开场构建（R）"></button>
-        <button class="tool" type="button" data-testid="btn-morph-tree" data-tip="聚合成圣诞树（T）"></button>
-        <button class="tool" type="button" data-testid="btn-morph-galaxy" data-tip="散成星河（G）"></button>
-        <button class="tool" type="button" data-testid="btn-burst" data-tip="能量爆发（B）"></button>
-        <button class="tool" type="button" data-testid="btn-music" data-tip="背景音乐（M）" aria-pressed="false"></button>
-        <button class="tool" type="button" data-testid="btn-screenshot" data-tip="保存画面截图（S）"></button>
-        <button class="tool" type="button" data-testid="btn-quality" data-tip="画质：自动"></button>
-        <button class="tool" type="button" data-testid="btn-guide" data-tip="手势说明" aria-label="手势说明">${ICONS.help}</button>
+        <div class="panel__tools" id="panel-tools">
+          <button class="tool" type="button" data-testid="btn-upload" data-tip="上传照片，生成拍立得卡片"></button>
+          <button class="tool" type="button" data-testid="btn-replay" data-tip="重播开场构建（R）"></button>
+          <button class="tool" type="button" data-testid="btn-morph-tree" data-tip="聚合成圣诞树（T）"></button>
+          <button class="tool" type="button" data-testid="btn-morph-galaxy" data-tip="散成星河（G）"></button>
+          <button class="tool" type="button" data-testid="btn-burst" data-tip="能量爆发（B）"></button>
+          <button class="tool" type="button" data-testid="btn-music" data-tip="背景音乐（M）" aria-pressed="false"></button>
+          <button class="tool" type="button" data-testid="btn-screenshot" data-tip="保存画面截图（S）"></button>
+          <button class="tool" type="button" data-testid="btn-quality" data-tip="画质：自动"></button>
+          <button class="tool" type="button" data-testid="btn-guide" data-tip="手势说明" aria-label="手势说明">${ICONS.help}</button>
+        </div>
       </nav>
 
       <button class="skip" type="button" data-testid="btn-skip-intro">跳过开场 ${ICONS.skip}</button>
@@ -150,8 +157,18 @@ class UiController implements UI {
     this.qualityButton = pick('[data-testid="btn-quality"]');
     this.musicButton = pick('[data-testid="btn-music"]');
 
-    this.preview = new CameraPreview(actions, { skeleton: options?.skeleton ?? true });
-    root.insertBefore(this.preview.root, pick('.panel'));
+    const panel = pick<HTMLElement>('.panel');
+    const panelToggle = pick<HTMLButtonElement>('[data-testid="btn-panel-toggle"]');
+    const setPanelCollapsed = (collapsed: boolean): void => {
+      panel.classList.toggle('is-collapsed', collapsed);
+      panelToggle.setAttribute('aria-expanded', String(!collapsed));
+      panelToggle.setAttribute('aria-label', collapsed ? '展开工具栏' : '收起工具栏');
+    };
+    panelToggle.addEventListener('click', () => setPanelCollapsed(!panel.classList.contains('is-collapsed')));
+    setPanelCollapsed(narrow);
+
+    this.preview = new CameraPreview(actions, { skeleton: options?.skeleton ?? true, collapsed: narrow });
+    root.insertBefore(this.preview.root, panel);
     this.toasts = new Toasts(pick('[data-testid="toast-region"]'));
     this.guide = new GestureGuide(() => this.closeGuide());
     root.append(this.guide.root);

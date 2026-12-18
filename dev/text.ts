@@ -17,5 +17,5 @@ if (reveal !== null) {
   });
 }
 
-void text.build(h.params.get('text') ?? 'Merry Christmas');
+void text.build(h.params.get('text') ?? '婕宝 Merry Christmas');
 h.onTick((dt, t) => text.update(dt, t));

@@ -1,6 +1,6 @@
-# 极光粒子圣诞树 · Aurora Particle Christmas Tree
+# 婕宝的极光粒子圣诞树 · Aurora Particle Christmas Tree
 
-> 一棵由数万颗粒子构成的 3D 圣诞树，立在极光、雪山与星空之下。伸出双手，用摄像头识别的手势把它散成星河、聚合成树，捏合手指就能唤出一张照片。
+> 一棵为婕宝准备的、由数万颗粒子构成的 3D 圣诞树，立在极光、雪山与星空之下。伸出双手，用摄像头识别的手势把它散成星河、聚合成树，捏合手指就能唤出一张照片。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%5E20.19%20%7C%7C%20%3E%3D22.12-3c873a)](package.json)
@@ -112,7 +112,7 @@ src/
   scene/                         渲染器与后处理、相机 rig、景深、拾取控制
   particles/                     粒子树、树形几何、螺旋构建、树顶星、装饰球、能量核心、着色器
   effects/                       极光天空、星空、山脉、地面、金色地轨、雪花、流星
-  text/                          粒子标题「Merry Christmas」
+  text/                          粒子标题「婕宝 Merry Christmas」
   photos/                        拍立得卡片系统、轨道排布、默认插画
   gesture/                       手势分类、One Euro 滤波、状态机、控制器（纯逻辑，可在 Node 回放）
   camera/                        摄像头管理、MediaPipe 封装、Worker 推理、追踪会话、网络守卫
