@@ -28,6 +28,7 @@ const HINTS = [
   { icon: ICONS.orbit, name: '移动手掌', effect: '旋转场景' },
   { icon: ICONS.wave, name: '快速挥手', effect: '能量爆发' },
   { icon: ICONS.gift, name: '礼物', effect: '点按拆开，内容待解锁' },
+  { icon: ICONS.star, name: '树顶星', effect: '终极礼物' },
 ];
 
 const INITIAL_STATE: UiState = {
@@ -85,7 +86,7 @@ class UiController implements UI {
     root.innerHTML = `
       <header class="brand">
         <span class="brand__mark">${ICONS.tree}</span>
-        <span class="brand__text"><strong>Aurora Tree</strong><em>婕宝的极光粒子圣诞树</em></span>
+        <span class="brand__text"><strong>Aurora Tree</strong><em>婕宝的极光圣诞树</em></span>
         <span class="brand__meta">
           <span class="chip" data-testid="quality-chip">高画质</span>
           <span class="chip" data-testid="fps-chip">— FPS</span>

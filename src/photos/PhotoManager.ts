@@ -462,6 +462,7 @@ export class PhotoManager implements SceneModule {
     this.grabCard = null;
     this.focusCard = card;
     card.zoom = 1;
+    card.setTopLayer(true);
     this.glide(card, 'focused', DURATION.focus, 0.16);
     if (previous && previous !== card) {
       previous.zoom = 1;
@@ -477,6 +478,7 @@ export class PhotoManager implements SceneModule {
     if (!card) return;
     this.focusCard = null;
     card.zoom = 1;
+    card.setTopLayer(false);
     this.glide(card, 'orbit', DURATION.unfocus, 0.22);
     this.emit('unfocus', card);
   }
@@ -637,13 +639,10 @@ export class PhotoManager implements SceneModule {
         break;
       }
       case 'focused': {
-        // 相机正前方、屏幕居中，带极轻的漂浮
-        const t = this.clock;
-        this.v1.set(Math.sin(t * 0.9) * 0.012, Math.cos(t * 0.7) * 0.014, -this.focusDistance).applyQuaternion(camera.quaternion).add(camera.position);
+        // 相机正前方、屏幕居中；展示态不做漂浮，避免预览时抖动
+        this.v1.set(0, 0, -this.focusDistance).applyQuaternion(camera.quaternion).add(camera.position);
         out.position.copy(this.v1);
-        out.quaternion
-          .copy(camera.quaternion)
-          .multiply(this.q1.setFromEuler(this.euler.set(Math.sin(t * 0.8) * 0.006, Math.cos(t * 0.6) * 0.008, 0)));
+        out.quaternion.copy(camera.quaternion);
         out.scale = card.zoom;
         break;
       }

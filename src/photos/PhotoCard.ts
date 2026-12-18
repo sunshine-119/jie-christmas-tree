@@ -570,6 +570,13 @@ export class PhotoCard {
     node.scale.setScalar(Math.max(0.0001, this.pose.scale));
   }
 
+  /** 展示态时把整张卡片提到最上层渲染，避免被其他照片或树体遮挡 */
+  setTopLayer(top: boolean): void {
+    this.object3D.traverse((obj) => {
+      obj.renderOrder = top ? 100 : obj === this.shadowMesh ? -1 : 0;
+    });
+  }
+
   dispose(): void {
     this.frontMaterial.dispose();
     this.backMaterial.dispose();

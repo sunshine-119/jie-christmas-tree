@@ -31,7 +31,7 @@ const FRAGMENT = /* glsl */ `
 
     // 五角星轮廓：五个瓣，尖端朝上
     float lobes = 0.5 + 0.5 * cos(a * 5.0 - 1.5708);
-    float starR = 0.11 + 0.17 * pow(lobes, 2.6);
+    float starR = 0.13 + 0.22 * pow(lobes, 2.6);
     float body = 1.0 - smoothstep(starR - 0.045, starR + 0.012, r);
 
     // 六道衍射光芒：水平与竖直最长，对角线较短（幅度压低：光芒只做点缀，不能盖过星体轮廓）
@@ -43,12 +43,12 @@ const FRAGMENT = /* glsl */ `
     float shimmer = 0.72 + 0.28 * sin(uTime * 0.9 + a * 3.0);
 
     float core = exp(-r * 9.5);
-    float halo = exp(-r * 2.6) * 0.045;
+    float halo = exp(-r * 2.6) * 0.07;
 
-    // 亮度整体压低：核心与光芒过亮时整颗星晕成一团白雾，五角星的形状反而看不清
-    vec3 c = uColor * (body * 0.32 + core * 0.62 + halo) + vec3(1.0, 0.96, 0.86) * rays * 0.26 * shimmer;
+    // 终极礼物：更亮的核心与光芒，五角星轮廓依然清晰
+    vec3 c = uColor * (body * 0.45 + core * 0.85 + halo) + vec3(1.0, 0.96, 0.86) * rays * 0.38 * shimmer;
     c *= 1.0 + uFlash * 1.6;
-    float alpha = (body * 0.6 + core * 0.45 + halo + rays * 0.38) * uIgnite;
+    float alpha = (body * 0.72 + core * 0.55 + halo + rays * 0.45) * uIgnite;
     gl_FragColor = vec4(c, alpha);
   }
 `;
@@ -70,7 +70,7 @@ export class TreeStar implements SceneModule, Ignitable {
     this.object3D.position.set(0, TREE.starY, 0);
     this.uniforms = {
       uTime: { value: 0 },
-      uSize: { value: 1.9 },
+      uSize: { value: 2.6 },
       uIgnite: { value: 1 },
       uFlash: { value: 0 },
       uColor: { value: new Color(PALETTE.starWarm) },
@@ -105,7 +105,7 @@ export class TreeStar implements SceneModule, Ignitable {
     // 点燃过程中先过冲再回落，像被一口气吹亮
     const overshoot = Math.sin(Math.PI * Math.min(1, this.shown)) * 0.35;
     this.uniforms.uTime.value = elapsed;
-    this.uniforms.uSize.value = 1.9 * (1 + 0.035 * Math.sin(elapsed * 1.6)) * (this.shown + overshoot);
+    this.uniforms.uSize.value = 2.6 * (1 + 0.035 * Math.sin(elapsed * 1.6)) * (this.shown + overshoot);
     this.uniforms.uIgnite.value = Math.min(1, this.shown * 1.6);
     this.uniforms.uFlash.value = this.flash + 5 * this.shown * (1 - this.shown);
     this.object3D.visible = this.shown > 0.004;

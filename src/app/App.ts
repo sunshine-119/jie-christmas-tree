@@ -379,6 +379,8 @@ export class App {
     this.ornaments.setPresence(scattering * (1 - smoothstep(0.05, 0.6, this.tree.morph)));
     this.gifts.setPresence(scattering * (1 - smoothstep(0.05, 0.6, this.tree.morph)));
 
+    // 先更新相机，再更新模块：照片展示态要贴着当前帧的相机摆放，否则会差一帧而抖动
+    this.sm.rig.update(dt);
     for (const module of this.modules) module.update(dt, elapsed);
     // 整树缓慢自转：让分层枝叶与装饰球产生视差，画面保持「活着」
     this.treeRoot.rotation.y += dt * 0.045;
@@ -389,7 +391,6 @@ export class App {
 
     this.exposureKick *= Math.exp(-4.5 * dt);
     this.sm.exposure = 1.0 + this.exposureKick * 0.75;
-    this.sm.rig.update(dt);
     this.sm.render(elapsed);
 
     this.perf.sample(dt, this.loop.maxFps);

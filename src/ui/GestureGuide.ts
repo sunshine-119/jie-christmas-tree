@@ -14,6 +14,7 @@ const ROWS: GuideRow[] = [
   { icon: ICONS.orbit, gesture: '移动手掌', effect: '左右旋转、上下倾斜整个场景' },
   { icon: ICONS.wave, gesture: '快速挥手', effect: '触发能量爆发，粒子定向扩散' },
   { icon: ICONS.gift, gesture: '捏合礼物', effect: '拆开树下的礼物盒（内容待解锁）' },
+  { icon: ICONS.star, gesture: '树顶星', effect: '终极礼物，点亮所有心愿' },
 ];
 
 /** 首次访问的操作引导：一张玻璃卡片讲清 6 个手势 */
@@ -36,6 +37,7 @@ export class GestureGuide {
         <p class="guide__kicker">GESTURE GUIDE</p>
         <h2 class="guide__title">3 秒学会用手操作</h2>
         <p class="guide__lead">点击「启动摄像头」并允许访问，然后把手举到镜头前。画面只在你的电脑上识别，不会上传。</p>
+        <p class="mobile-tip">手机端体验有限，电脑端效果更佳</p>
         <ul class="guide__list">
           ${ROWS.map(
             (row) => `
