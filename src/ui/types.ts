@@ -25,6 +25,7 @@ export interface UiActions {
   setQuality(mode: 'auto' | QualityTier): void;
   closeFocus(): void;
   closeGift(): void;
+  swipePreview(direction: number): void;
   nextGift(): void;
   skipIntro(): void;
 }

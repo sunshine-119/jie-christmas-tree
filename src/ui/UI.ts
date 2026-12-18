@@ -79,6 +79,7 @@ class UiController implements UI {
   private readonly hints: HTMLElement;
   private readonly focusLayer: HTMLElement;
   private readonly giftLayer: HTMLElement;
+  private focusLayerShownAt = 0;
   private readonly qualityButton: HTMLButtonElement;
   private readonly musicButton: HTMLButtonElement;
 
@@ -199,7 +200,22 @@ class UiController implements UI {
     this.wireToolbar();
     this.skipButton.addEventListener('click', () => actions.skipIntro());
     pick('[data-testid="btn-focus-close"]').addEventListener('click', () => actions.closeFocus());
-    pick('.focus-layer__scrim').addEventListener('click', () => actions.closeFocus());
+    const scrim = pick('.focus-layer__scrim');
+    let scrubStart = { x: 0, y: 0, time: 0 };
+    scrim.addEventListener('pointerdown', (e) => {
+      scrubStart = { x: e.clientX, y: e.clientY, time: performance.now() };
+    });
+    scrim.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - scrubStart.x;
+      const dy = e.clientY - scrubStart.y;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        actions.swipePreview(dx < 0 ? 1 : -1);
+        return;
+      }
+      // 刚打开展示层时，同一次点击会穿透到 scrim；短暂忽略
+      if (performance.now() - this.focusLayerShownAt < 350) return;
+      if (performance.now() - scrubStart.time < 400 && Math.hypot(dx, dy) < 12) actions.closeFocus();
+    });
     pick('[data-testid="btn-gift-close"]').addEventListener('click', () => actions.closeGift());
     pick('[data-testid="btn-gift-next"]').addEventListener('click', () => actions.nextGift());
     window.addEventListener('keydown', this.onKeyDown);
@@ -304,6 +320,7 @@ class UiController implements UI {
     }
     if (changed('focused')) {
       this.focusLayer.classList.toggle('is-visible', next.focused);
+      if (next.focused) this.focusLayerShownAt = performance.now();
       this.root.classList.toggle('is-focused', next.focused);
       // 用户已经在端详照片了（比如开着摄像头时直接用手势聚焦）：操作引导不该再盖在照片上
       if (next.focused && this.guide.visible) this.closeGuide();

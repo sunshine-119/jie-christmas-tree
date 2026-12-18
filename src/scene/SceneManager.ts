@@ -161,7 +161,7 @@ export class SceneManager {
     this.height = Math.max(1, height);
     // 手机高 DPI 屏幕在低画质档下只按 1x 渲染会明显发糊，移动端至少按 2x 出图
     const isMobile = window.matchMedia('(max-width: 760px)').matches;
-    const ratioCap = isMobile ? Math.max(this._quality.pixelRatioCap, 2) : this._quality.pixelRatioCap;
+    const ratioCap = isMobile ? Math.max(this._quality.pixelRatioCap, 1.5) : this._quality.pixelRatioCap;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, ratioCap);
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
@@ -181,7 +181,7 @@ export class SceneManager {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(this.width, this.height);
     // Bloom 内部目标按画质档位降分辨率（composer.setSize 会重置为 1/2，这里再覆盖）
-    const res = isMobile ? Math.max(this._quality.bloomResolution, 0.35) : this._quality.bloomResolution;
+    const res = isMobile ? Math.min(this._quality.bloomResolution, 0.25) : this._quality.bloomResolution;
     this.bloomPass.setSize(Math.max(2, Math.floor(w * res)), Math.max(2, Math.floor(h * res)));
     updateViewScale(h, this.camera);
   }

@@ -204,6 +204,7 @@ export class App {
     setQuality: (mode) => this.setQuality(mode),
     closeFocus: () => this.photos?.unfocus(),
     closeGift: () => this.closeGift(),
+    swipePreview: (direction: number) => this.photos.focusStep(direction),
     nextGift: () => this.nextGift(),
     skipIntro: () => this.director?.skip(),
   };

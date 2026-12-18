@@ -42,7 +42,7 @@ export class AnimationLoop {
     }
 
     // 标签页被挂起后 now - last 可能很大，钳制到 50ms 保证动画连续而不是「瞬移」
-    const dt = this.last === 0 ? 1 / 60 : Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    const dt = this.last === 0 ? 1 / 60 : Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.elapsed += dt;
     this.onTick?.(dt, this.elapsed);

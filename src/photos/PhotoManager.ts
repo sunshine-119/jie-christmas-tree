@@ -403,10 +403,11 @@ export class PhotoManager implements SceneModule {
    */
   isCovered(card: PhotoCard): boolean {
     this.camera.getWorldPosition(this.camPos);
-    const { position, quaternion } = card.pose;
+    // 用世界矩阵取样：card.pose 是树局部坐标，直接拿去和世界射线比较会误判成「被树挡住」
+    card.object3D.updateWorldMatrix(true, false);
     let covered = 0;
     for (const [u, v] of COVER_SAMPLES) {
-      this.coverPoint.set(u * CARD_SIZE.width, v * CARD_SIZE.height, 0).applyQuaternion(quaternion).add(position);
+      this.coverPoint.set(u * CARD_SIZE.width, v * CARD_SIZE.height, 0).applyMatrix4(card.object3D.matrixWorld);
       if (lineCovered(this.camPos, this.coverPoint)) covered++;
     }
     return covered >= COVER_LIMIT;
@@ -429,10 +430,11 @@ export class PhotoManager implements SceneModule {
       if (card.pickable) meshes.push(card.hitMesh);
     }
     const hits = this.raycaster.intersectObjects(meshes, false);
+    // 粒子树是半透明的，卡片即便在树后也能看清；这里不再用 isCovered 过滤，
+    // 否则可见的照片会被误判为「被树挡住」而点不到。
     for (const hit of hits) {
       const card = hit.object.userData.card as PhotoCard | undefined;
-      // 射线由近到远：被树挡住的那张跳过去，接着看后面有没有看得见的
-      if (card && !this.isCovered(card)) return card;
+      if (card) return card;
     }
     return null;
   }
