@@ -196,8 +196,10 @@ export class ParticleText implements SceneModule, RevealDriven {
 
     const image = context.getImageData(0, 0, canvas.width, canvas.height).data;
     const budget: Record<string, number> = { high: 7200, medium: 4800, low: 2800 };
-    const maxParticles = budget[this.quality.tier] ?? 4800;
-    const step = 4;
+    const isMobile = window.matchMedia('(max-width: 760px)').matches;
+    // 手机上字形本来就小，低档粒子数会让笔画发虚；移动端至少 6000 粒子并加密采样
+    const maxParticles = isMobile ? Math.max(budget[this.quality.tier] ?? 4800, 6000) : (budget[this.quality.tier] ?? 4800);
+    const step = isMobile ? 3 : 4;
     const candidates: Array<[number, number]> = [];
     for (let y = 0; y < canvas.height; y += step) {
       for (let x = 0; x < canvas.width; x += step) {

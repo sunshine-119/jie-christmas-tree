@@ -301,6 +301,47 @@ export class PhotoManager implements SceneModule {
     return card;
   }
 
+  /**
+   * 批量加入本地照片库图片：先把所有贴图合成完，再一次性挂卡并按顺序错峰飞出。
+   * 与逐张 addImage 相比，不会出现「一张一张冒出来还互相重叠」的情况。
+   */
+  async addImagesBatch(
+    entries: ReadonlyArray<{ image: CanvasImageSource; caption: string; date?: string }>,
+  ): Promise<PhotoCard[]> {
+    type Prepared = { texture: Texture; caption: string; date: string; index: number };
+    const prepared: Prepared[] = [];
+    for (const entry of entries) {
+      if (this.disposed) break;
+      const index = this.serial++;
+      prepared.push({
+        texture: createPolaroidTexture(entry.image, {
+          caption: entry.caption,
+          date: entry.date ?? '',
+          seed: 0x9e37 + index * 131,
+        }),
+        caption: entry.caption,
+        date: entry.date ?? '',
+        index,
+      });
+      await yieldToMain();
+    }
+
+    const cards: PhotoCard[] = [];
+    for (const item of prepared) {
+      const card = new PhotoCard(
+        { id: `upload-${item.index}`, label: item.caption, source: 'upload', front: item.texture },
+        this.assignOrbit(item.index),
+        this.camera,
+      );
+      this.mount(card);
+      cards.push(card);
+    }
+    const rng = this.rng;
+    cards.forEach((card, i) => this.launch(card, i * 0.06, DURATION.reveal, rng));
+    if (cards.length > 0) this.emit('cardsChanged', cards[cards.length - 1]);
+    return cards;
+  }
+
   // -------------------------------------------------------------------------
   // 片头与爆发
   // -------------------------------------------------------------------------
@@ -470,6 +511,18 @@ export class PhotoManager implements SceneModule {
       this.emit('unfocus', previous);
     }
     this.emit('focus', card);
+  }
+
+  /** 预览态左右切换：direction 为 1 下一张、-1 上一张 */
+  focusStep(direction: number): void {
+    const current = this.focusCard;
+    if (!current) return;
+    const cards = this.list.filter((card) => card.state !== 'hidden');
+    if (cards.length < 2) return;
+    const index = cards.indexOf(current);
+    if (index < 0) return;
+    const next = cards[(index + direction + cards.length) % cards.length];
+    this.focus(next);
   }
 
   /** 关闭展示：沿弧线回到轨道 */

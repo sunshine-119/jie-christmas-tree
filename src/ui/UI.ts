@@ -2,6 +2,7 @@ import '@fontsource/playfair-display/700-italic.css';
 import './ui.css';
 import type { QualityTier } from '../core/types';
 import type { GestureLabel, HandFrame, HandObservation } from '../gesture/types';
+import type { GiftContent } from '../gifts/giftData';
 import { CameraPreview } from './CameraPreview';
 import { GestureGuide } from './GestureGuide';
 import { ICONS } from './icons';
@@ -16,6 +17,13 @@ const GESTURE_ZH: Record<GestureLabel, string> = {
   pinch: '捏合',
   point: '指向',
 };
+const GIFT_ICONS = {
+  star: ICONS.star,
+  gift: ICONS.gift,
+  heart: ICONS.heart,
+  spark: ICONS.spark,
+  moon: ICONS.moon,
+} as const;
 /** 画质按钮的循环顺序 */
 const QUALITY_CYCLE: Array<'auto' | QualityTier> = ['auto', 'high', 'medium', 'low'];
 const GUIDE_KEY = 'aurora.guideSeen';
@@ -27,7 +35,7 @@ const HINTS = [
   { icon: ICONS.pinchZoom, name: '双手拉开 / 靠近', effect: '放大 / 缩小' },
   { icon: ICONS.orbit, name: '移动手掌', effect: '旋转场景' },
   { icon: ICONS.wave, name: '快速挥手', effect: '能量爆发' },
-  { icon: ICONS.gift, name: '礼物', effect: '点按拆开，内容待解锁' },
+  { icon: ICONS.gift, name: '礼物', effect: '点按拆开，查看祝福' },
   { icon: ICONS.star, name: '树顶星', effect: '终极礼物' },
 ];
 
@@ -70,6 +78,7 @@ class UiController implements UI {
   private readonly gestureLabel: HTMLElement;
   private readonly hints: HTMLElement;
   private readonly focusLayer: HTMLElement;
+  private readonly giftLayer: HTMLElement;
   private readonly qualityButton: HTMLButtonElement;
   private readonly musicButton: HTMLButtonElement;
 
@@ -139,7 +148,18 @@ class UiController implements UI {
       <div class="focus-layer" data-testid="focus-layer">
         <div class="focus-layer__scrim" data-interactive></div>
         <button class="focus-layer__close" type="button" data-testid="btn-focus-close" aria-label="关闭照片展示">${ICONS.close}</button>
-        <p class="focus-layer__hint">双手靠近 或 点击空白处，回到星河</p>
+        <p class="focus-layer__hint">左右滑动切换照片 · 点击空白处回到星河</p>
+      </div>
+
+      <div class="gift-layer" data-testid="gift-layer" aria-live="polite">
+        <div class="gift-card glass" data-interactive>
+          <button class="gift-card__close" type="button" data-testid="btn-gift-close" aria-label="收起礼物">${ICONS.close}</button>
+          <div class="gift-card__icon" data-testid="gift-icon"></div>
+          <h2 class="gift-card__title" data-testid="gift-title"></h2>
+          <p class="gift-card__message" data-testid="gift-message"></p>
+          <p class="gift-card__note" data-testid="gift-note"></p>
+          <button class="gift-card__next" type="button" data-testid="btn-gift-next">换一份礼物</button>
+        </div>
       </div>
 
       <div class="toasts" data-testid="toast-region" aria-live="polite"></div>
@@ -156,6 +176,7 @@ class UiController implements UI {
     this.gestureLabel = pick('[data-testid="gesture-label"]');
     this.hints = pick('.hints');
     this.focusLayer = pick('[data-testid="focus-layer"]');
+    this.giftLayer = pick('[data-testid="gift-layer"]');
     this.qualityButton = pick('[data-testid="btn-quality"]');
     this.musicButton = pick('[data-testid="btn-music"]');
 
@@ -179,6 +200,8 @@ class UiController implements UI {
     this.skipButton.addEventListener('click', () => actions.skipIntro());
     pick('[data-testid="btn-focus-close"]').addEventListener('click', () => actions.closeFocus());
     pick('.focus-layer__scrim').addEventListener('click', () => actions.closeFocus());
+    pick('[data-testid="btn-gift-close"]').addEventListener('click', () => actions.closeGift());
+    pick('[data-testid="btn-gift-next"]').addEventListener('click', () => actions.nextGift());
     window.addEventListener('keydown', this.onKeyDown);
 
     this.render(INITIAL_STATE, () => true);
@@ -312,6 +335,22 @@ class UiController implements UI {
 
   setCameraDevices(devices: readonly CameraDeviceInfo[], currentLabel: string): void {
     this.preview.setDevices(devices, currentLabel);
+  }
+
+  showGift(content: GiftContent | null): void {
+    if (!content) {
+      this.giftLayer.classList.remove('is-visible');
+      return;
+    }
+    const text = (selector: string, value: string): void => {
+      (this.giftLayer.querySelector(selector) as HTMLElement).textContent = value;
+    };
+    (this.giftLayer.querySelector('.gift-card__icon') as HTMLElement).innerHTML = GIFT_ICONS[content.icon];
+    text('.gift-card__title', content.title);
+    text('.gift-card__message', content.message);
+    text('.gift-card__note', content.note);
+    this.giftLayer.style.setProperty('--gift-color', content.color);
+    this.giftLayer.classList.add('is-visible');
   }
 
   toast(input: UiToastInput | string): void {

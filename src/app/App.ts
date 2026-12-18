@@ -21,6 +21,7 @@ import { GestureController } from '../gesture/GestureController';
 import type { GestureEvent, GestureLabel, GestureOutput, HandObservation, TrackerPhase } from '../gesture/types';
 import { BURST_TIMELINE } from '../particles/burstTimeline';
 import { EnergyCore } from '../particles/EnergyCore';
+import { GIFT_CONTENTS } from '../gifts/giftData';
 import { Gifts } from '../particles/Gifts';
 import { Ornaments } from '../particles/Ornaments';
 import { ParticleTree } from '../particles/ParticleTree';
@@ -202,6 +203,8 @@ export class App {
     screenshot: () => this.screenshot(),
     setQuality: (mode) => this.setQuality(mode),
     closeFocus: () => this.photos?.unfocus(),
+    closeGift: () => this.closeGift(),
+    nextGift: () => this.nextGift(),
     skipIntro: () => this.director?.skip(),
   };
 
@@ -519,7 +522,7 @@ export class App {
       case 'pinchEnd': {
         if (this.gestureCard && this.photos.grabbed === this.gestureCard) this.photos.release();
         this.gestureCard = null;
-        if (this.gifts.opened !== null) this.gifts.setOpen(null);
+        this.closeGift();
         // 张开手 → 收回正在展示的照片
         if (this.photos.focused) this.photos.unfocus();
         break;
@@ -534,10 +537,23 @@ export class App {
     return { x: pointer.x * 2 - 1, y: 1 - pointer.y * 2 };
   }
 
-  /** 打开指定礼物盒；空盒内容后续再接入。 */
+  /** 打开指定礼物盒并展示内容（当前为假数据） */
   private openGift(index: number): void {
+    const content = GIFT_CONTENTS[index % GIFT_CONTENTS.length];
+    if (this.photos.focused) this.photos.unfocus();
     this.gifts.setOpen(index);
-    this.ui.toast('礼物盒已打开，里面先留空');
+    this.ui.showGift(content);
+  }
+
+  private closeGift(): void {
+    if (this.gifts.opened === null) return;
+    this.gifts.setOpen(null);
+    this.ui.showGift(null);
+  }
+
+  private nextGift(): void {
+    const current = this.gifts.opened ?? -1;
+    this.openGift((current + 1) % GIFT_CONTENTS.length);
   }
 
   /** 随机挑一张当前可见（未被树完全挡住）的照片，用于捏合展示 */
@@ -608,21 +624,43 @@ export class App {
   }
 
   private onMouseTap(point: { x: number; y: number }): void {
+    if (this.suppressNextTap) {
+      this.suppressNextTap = false;
+      return;
+    }
     const gift = this.gifts.pick(point.x, point.y);
     if (gift !== null) {
-      if (this.photos.focused) this.photos.unfocus();
-      if (this.gifts.opened === gift) this.gifts.setOpen(null);
+      if (this.gifts.opened === gift) this.closeGift();
       else this.openGift(gift);
       return;
     }
-    if (this.gifts.opened !== null) this.gifts.setOpen(null);
+    this.closeGift();
     const card = this.photos.pick(point.x, point.y);
     if (card && card.state !== 'focused') this.photos.focus(card);
     else if (!card && this.photos.focused) this.photos.unfocus();
   }
 
   private onMouseCapture(point: { x: number; y: number }, phase: 'start' | 'move' | 'end'): boolean {
-    if (this.photos.focused) return false;
+    if (this.photos.focused) {
+      // 预览态：左右滑动切换照片，吞掉拖拽避免相机跟着转
+      if (phase === 'start') {
+        this.suppressNextTap = false;
+        this.swipeOrigin = { ...point };
+        this.swipedPreview = false;
+        return true;
+      }
+      if (!this.swipeOrigin) return true;
+      if (phase === 'move') {
+        const dx = point.x - this.swipeOrigin.x;
+        if (!this.swipedPreview && Math.abs(dx) > 0.06) {
+          this.swipedPreview = true;
+          this.photos.focusStep(dx < 0 ? 1 : -1);
+        }
+        return true;
+      }
+      this.swipeOrigin = null;
+      return false;
+    }
     if (phase === 'start') {
       const card = this.photos.pick(point.x, point.y);
       if (!card) return false;
@@ -634,13 +672,16 @@ export class App {
     }
     if (!this.dragCard) return false;
     if (phase === 'move') {
-      if (Math.hypot(point.x - this.dragOrigin.x, point.y - this.dragOrigin.y) > 0.03) this.dragMoved = true;
+      // 手指轻点时难免轻微滑动，放宽阈值避免点选被当成拖动
+      if (Math.hypot(point.x - this.dragOrigin.x, point.y - this.dragOrigin.y) > 0.05) this.dragMoved = true;
       this.photos.dragTo(point.x, point.y);
     } else {
       // 几乎没有位移：视为点选，进入独立展示
       if (!this.dragMoved) {
         this.photos.release();
         this.photos.focus(this.dragCard);
+        // PointerControls 在 pointerup 还会派发一次 tap，阻止它把刚打开的预览立刻关掉
+        this.suppressNextTap = true;
       } else {
         this.photos.release();
       }
@@ -652,6 +693,9 @@ export class App {
   private dragOrigin = { x: 0, y: 0 };
   private dragCard: PhotoCard | null = null;
   private dragMoved = false;
+  private swipeOrigin: { x: number; y: number } | null = null;
+  private swipedPreview = false;
+  private suppressNextTap = false;
 
   private onFocusChanged(focused: boolean): void {
     if (!focused) this.sm.setFocusDistance(null);
@@ -858,26 +902,46 @@ export class App {
 
   /** 把本地照片库里的图片加载成卡片，逐张解码，失败的不打断整批 */
   private async addLibraryCards(items: LibraryPhoto[]): Promise<void> {
-    for (const item of items) {
-      if (this.photos.isDisposed) break;
-      const bitmap = await this.fetchPhotoBitmap(item.url);
-      if (!bitmap) continue;
-      if (this.photos.isDisposed) {
-        bitmap.close();
-        break;
+    // 手机只取前 6 张；并发限制为 2，避免 12 张大图同时解码把 CPU / 内存打满反而更慢
+    const isMobile = window.matchMedia('(max-width: 760px)').matches;
+    const targets = (isMobile ? items.slice(0, 6) : items).map((item) => ({
+      url: item.url,
+      caption: captionFromPhotoName(item.name),
+    }));
+    const entries: Array<{ image: ImageBitmap; caption: string }> = [];
+    for (let i = 0; i < targets.length; i += 2) {
+      const batch = await Promise.all(
+        targets.slice(i, i + 2).map(async (target) => {
+          if (this.photos.isDisposed) return null;
+          const bitmap = await this.fetchPhotoBitmap(target.url);
+          if (!bitmap) return null;
+          if (this.photos.isDisposed) {
+            bitmap.close();
+            return null;
+          }
+          return { image: bitmap, caption: target.caption };
+        }),
+      );
+      for (const entry of batch) {
+        if (entry) entries.push(entry);
       }
-      this.photos.addImage(bitmap, captionFromPhotoName(item.name));
-      bitmap.close();
     }
+    await this.photos.addImagesBatch(entries);
+    for (const entry of entries) entry.image.close();
   }
 
   /** 从同源 URL 取图片并解码；失败返回 null，不打断整批加载 */
   private async fetchPhotoBitmap(url: string): Promise<ImageBitmap | null> {
     try {
-      const response = await fetch(url, { cache: 'no-store' });
+      const response = await fetch(url);
       if (!response.ok) return null;
       const blob = await response.blob();
-      return await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      // 贴图最大只需 1024 宽，直接在解码阶段缩到目标尺寸，避免手机上解码 2MB 大图拖慢首屏
+      return await createImageBitmap(blob, {
+        imageOrientation: 'from-image',
+        resizeWidth: 1024,
+        resizeQuality: 'high',
+      });
     } catch {
       return null;
     }

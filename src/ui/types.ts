@@ -1,6 +1,7 @@
 import type { CameraStatus } from '../camera/types';
 import type { GestureLabel, HandFrame, HandObservation, TrackerPhase } from '../gesture/types';
 import type { QualityTier } from '../core/types';
+import type { GiftContent } from '../gifts/giftData';
 
 /** 可选的摄像头设备（来自 navigator.mediaDevices.enumerateDevices()；设备名要授权之后才拿得到） */
 export interface CameraDeviceInfo {
@@ -23,6 +24,8 @@ export interface UiActions {
   screenshot(): void;
   setQuality(mode: 'auto' | QualityTier): void;
   closeFocus(): void;
+  closeGift(): void;
+  nextGift(): void;
   skipIntro(): void;
 }
 
@@ -71,6 +74,8 @@ export interface UI {
   /** 更新可选的摄像头列表；摄像头没开、或只有一台时不显示选择框 */
   setCameraDevices(devices: readonly CameraDeviceInfo[], currentLabel: string): void;
   toast(input: UiToastInput | string): void;
+  /** 展示礼物内容；传 null 关闭 */
+  showGift(content: GiftContent | null): void;
   /** 是否绘制手部骨骼与关键点 */
   readonly skeletonVisible: boolean;
   dispose(): void;

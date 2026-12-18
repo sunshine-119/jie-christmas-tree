@@ -21,7 +21,7 @@ export class PointerControls {
 
   private readonly canvas: HTMLElement;
   private readonly rig: CameraRig;
-  private readonly pointers = new Map<number, { x: number; y: number; startX: number; startY: number }>();
+  private readonly pointers = new Map<number, { x: number; y: number; startX: number; startY: number; startTime: number }>();
   private captured = false;
   private lastPinchDistance = 0;
   private readonly bound = {
@@ -79,7 +79,7 @@ export class PointerControls {
       return;
     }
     if (!this.enabled) return;
-    this.pointers.set(e.pointerId, { ...point, startX: point.x, startY: point.y });
+    this.pointers.set(e.pointerId, { ...point, startX: point.x, startY: point.y, startTime: performance.now() });
     this.rig.dragging = true;
     this.rig.idleTimeReset();
     if (this.pointers.size === 2) this.lastPinchDistance = this.pinchDistance();
@@ -125,7 +125,11 @@ export class PointerControls {
       this.rig.dragging = false;
       this.canvas.classList.remove('dragging');
       const moved = Math.hypot(prev.x - prev.startX, prev.y - prev.startY);
-      if (moved < 0.012) this.onTap?.(this.toNdc(e));
+      // 手指轻点时难免有轻微滑动，放宽位移阈值并限制时长，避免必须「长按不动」才能点开照片
+      const isTouch = e.pointerType === 'touch';
+      const tapThreshold = isTouch ? 0.05 : 0.012;
+      const quickEnough = isTouch ? performance.now() - prev.startTime < 500 : true;
+      if (moved < tapThreshold && quickEnough) this.onTap?.(this.toNdc(e));
     } else if (this.pointers.size === 1) {
       this.lastPinchDistance = 0;
     }
