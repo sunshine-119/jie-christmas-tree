@@ -27,6 +27,7 @@ const HINTS = [
   { icon: ICONS.pinchZoom, name: '双手拉开 / 靠近', effect: '放大 / 缩小' },
   { icon: ICONS.orbit, name: '移动手掌', effect: '旋转场景' },
   { icon: ICONS.wave, name: '快速挥手', effect: '能量爆发' },
+  { icon: ICONS.gift, name: '礼物', effect: '点按拆开，内容待解锁' },
 ];
 
 const INITIAL_STATE: UiState = {

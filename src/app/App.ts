@@ -21,6 +21,7 @@ import { GestureController } from '../gesture/GestureController';
 import type { GestureEvent, GestureLabel, GestureOutput, HandObservation, TrackerPhase } from '../gesture/types';
 import { BURST_TIMELINE } from '../particles/burstTimeline';
 import { EnergyCore } from '../particles/EnergyCore';
+import { Gifts } from '../particles/Gifts';
 import { Ornaments } from '../particles/Ornaments';
 import { ParticleTree } from '../particles/ParticleTree';
 import { SpiralBuilder } from '../particles/SpiralBuilder';
@@ -134,6 +135,7 @@ export class App {
   private spiral!: SpiralBuilder;
   private star!: TreeStar;
   private ornaments!: Ornaments;
+  private gifts!: Gifts;
   private core!: EnergyCore;
   private rings!: GroundRings;
   private aurora!: AuroraSky;
@@ -229,6 +231,7 @@ export class App {
     this.tree = new ParticleTree(preset);
     this.spiral = new SpiralBuilder(preset);
     this.ornaments = new Ornaments(preset);
+    this.gifts = new Gifts(this.sm.camera, preset);
     this.core = new EnergyCore(preset);
     this.star = new TreeStar(preset);
     this.rings = new GroundRings(preset);
@@ -246,6 +249,7 @@ export class App {
       this.tree,
       this.spiral,
       this.ornaments,
+      this.gifts,
       this.core,
       this.star,
       this.rings,
@@ -254,7 +258,7 @@ export class App {
     ];
 
     // 场景层级：环境 → 地面 → 树（整体缓慢自转）→ 地轨 / 能量核心 / 树顶星 / 照片 / 雪 / 标题
-    this.treeRoot.add(this.tree.object3D, this.spiral.object3D, this.ornaments.object3D);
+    this.treeRoot.add(this.tree.object3D, this.spiral.object3D, this.ornaments.object3D, this.gifts.object3D);
     this.sm.scene.add(
       this.aurora.object3D,
       this.stars.object3D,
@@ -301,6 +305,7 @@ export class App {
       spiral: this.spiral,
       star: this.star,
       ornaments: this.ornaments,
+      gifts: this.gifts,
       core: this.core,
       rings: this.rings,
       text: this.text,
@@ -372,6 +377,7 @@ export class App {
     this.spiral.setIntensity(this.spiralLevel);
 
     this.ornaments.setPresence(scattering * (1 - smoothstep(0.05, 0.6, this.tree.morph)));
+    this.gifts.setPresence(scattering * (1 - smoothstep(0.05, 0.6, this.tree.morph)));
 
     for (const module of this.modules) module.update(dt, elapsed);
     // 整树缓慢自转：让分层枝叶与装饰球产生视差，画面保持「活着」
@@ -494,6 +500,13 @@ export class App {
       }
       case 'pinchStart': {
         if (this.director.isPlaying) this.director.skip();
+        const ndc = this.toNdc(event);
+        const gift = this.gifts.pick(ndc.x, ndc.y);
+        if (gift !== null) {
+          // 捏到礼物：打开盒盖；里面内容暂留空
+          this.openGift(gift);
+          break;
+        }
         // 捏合 → 随机展示一张照片（参考项目 Timo8848 的做法：捏合即抓取，不必精确指到卡片）。
         // 张开手（pinchEnd）时取消展示——「捏住 = 看，松开 = 放回去」，跟真实抓取的动作一致。
         if (!this.photos.focused) {
@@ -505,6 +518,7 @@ export class App {
       case 'pinchEnd': {
         if (this.gestureCard && this.photos.grabbed === this.gestureCard) this.photos.release();
         this.gestureCard = null;
+        if (this.gifts.opened !== null) this.gifts.setOpen(null);
         // 张开手 → 收回正在展示的照片
         if (this.photos.focused) this.photos.unfocus();
         break;
@@ -517,6 +531,12 @@ export class App {
 
   private toNdc(pointer: { x: number; y: number }): { x: number; y: number } {
     return { x: pointer.x * 2 - 1, y: 1 - pointer.y * 2 };
+  }
+
+  /** 打开指定礼物盒；空盒内容后续再接入。 */
+  private openGift(index: number): void {
+    this.gifts.setOpen(index);
+    this.ui.toast('礼物盒已打开，里面先留空');
   }
 
   /** 随机挑一张当前可见（未被树完全挡住）的照片，用于捏合展示 */
@@ -579,10 +599,22 @@ export class App {
 
   private onMouseHover(point: { x: number; y: number }): void {
     if (this.gesturePointerActive) return;
-    this.photos.setHovered(this.photos.focused ? null : this.photos.pick(point.x, point.y));
+    const gift = this.gifts.pick(point.x, point.y);
+    this.canvas.style.cursor = gift === null ? '' : 'pointer';
+    this.photos.setHovered(
+      gift === null && !this.photos.focused ? this.photos.pick(point.x, point.y) : null,
+    );
   }
 
   private onMouseTap(point: { x: number; y: number }): void {
+    const gift = this.gifts.pick(point.x, point.y);
+    if (gift !== null) {
+      if (this.photos.focused) this.photos.unfocus();
+      if (this.gifts.opened === gift) this.gifts.setOpen(null);
+      else this.openGift(gift);
+      return;
+    }
+    if (this.gifts.opened !== null) this.gifts.setOpen(null);
     const card = this.photos.pick(point.x, point.y);
     if (card && card.state !== 'focused') this.photos.focus(card);
     else if (!card && this.photos.focused) this.photos.unfocus();

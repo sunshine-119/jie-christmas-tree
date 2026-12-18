@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
-import { photoLibrary } from './scripts/vite-photo-library';
+import { photoLibrary } from './scripts/vite-photo-library.ts';
 
 /**
  * 页面里不带 src 的内联脚本（启动说明：直接双击打开时告诉用户该怎么办）按内容哈希放行。

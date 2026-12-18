@@ -24,7 +24,7 @@ import {
   sanitizePhotoName,
   uniquePhotoName,
   type LibraryPhoto,
-} from '../src/photos/photoLibrary';
+} from '../src/photos/photoLibrary.ts';
 
 type Server = ViteDevServer | PreviewServer;
 

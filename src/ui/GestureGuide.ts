@@ -13,6 +13,7 @@ const ROWS: GuideRow[] = [
   { icon: ICONS.pinchZoom, gesture: '双手拉开 / 靠近', effect: '放大 / 缩小照片或整个场景' },
   { icon: ICONS.orbit, gesture: '移动手掌', effect: '左右旋转、上下倾斜整个场景' },
   { icon: ICONS.wave, gesture: '快速挥手', effect: '触发能量爆发，粒子定向扩散' },
+  { icon: ICONS.gift, gesture: '捏合礼物', effect: '拆开树下的礼物盒（内容待解锁）' },
 ];
 
 /** 首次访问的操作引导：一张玻璃卡片讲清 6 个手势 */
