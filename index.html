@@ -44,6 +44,14 @@
         font-weight: 600;
         letter-spacing: 0.04em;
       }
+      #boot .boot-loading {
+        display: block;
+        width: min(360px, 72vw);
+        max-height: 42vh;
+        object-fit: contain;
+        margin: 0 auto 24px;
+        filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.45));
+      }
       #boot p {
         margin: 0;
         max-width: 34em;
@@ -81,13 +89,10 @@
     <canvas id="scene" aria-label="婕宝的极光粒子圣诞树三维场景"></canvas>
     <div id="ui-root"></div>
     <div id="boot">
-      <h1 role="status">正在加载婕宝的极光粒子圣诞树…</h1>
+      <img class="boot-loading" src="./boot-loading.webp" alt="正在加载婕宝的极光粒子圣诞树" />
       <div class="boot-help">
-        <p>停在这里超过几秒，通常是因为直接双击打开了 <code>index.html</code>：浏览器不允许网页从本地文件加载这个应用。</p>
-        <p>
-          请在项目文件夹里双击 <code>start.bat</code>，它会启动本地服务并自动打开浏览器；也可以在终端运行
-          <code>npm run dev</code>，再访问 <a href="http://127.0.0.1:5173/">http://127.0.0.1:5173/</a>。
-        </p>
+        <p>画面加载有点慢，请稍等片刻。</p>
+        <p>如果一直停在这里，请换用最新版 Chrome / Safari，或点右上角“…”选择“在浏览器中打开”。</p>
       </div>
     </div>
     <noscript>需要启用 JavaScript 才能体验婕宝的极光粒子圣诞树。</noscript>

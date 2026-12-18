@@ -740,7 +740,7 @@
   backdrop-filter: blur(12px);
   transition: opacity 0.5s;
   pointer-events: none;
-  max-width: min(62vw, 820px);
+  /* max-width: min(62vw, 820px); */
 }
 
 .ui .hints.is-dim {

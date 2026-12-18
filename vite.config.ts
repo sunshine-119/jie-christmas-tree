@@ -76,6 +76,10 @@ export default defineConfig(async ({ command }) => {
       },
     },
     server: {
+      host: '0.0.0.0', // 监听全部 IPv4 网卡，局域网手机可访问
+      port: 5173,
+      strictPort: false,
+      open: true,
       // 多个开发预览页（dev/*.html）与并行调试时需要访问子路径
       fs: { strict: false },
     },
