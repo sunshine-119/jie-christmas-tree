@@ -3,10 +3,12 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  CylinderGeometry,
   DynamicDrawUsage,
   Group,
   InstancedMesh,
   Matrix4,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Points,
   ShaderMaterial,
@@ -20,7 +22,7 @@ import { getViewScale } from '../scene/ViewScale';
 import type { RevealDriven } from './contracts';
 import { branchPoint, TREE } from './treeShape';
 
-const COUNT = 28;
+const COUNT = 16;
 
 const KINDS = [
   { color: PALETTE.ornamentGold, emissive: 0xff9a1f, share: 0.46 },
@@ -73,13 +75,16 @@ export class Ornaments implements SceneModule, RevealDriven {
   readonly object3D = new Group();
 
   private readonly items: Item[] = [];
-  private readonly meshes: InstancedMesh<SphereGeometry, MeshStandardMaterial>[] = [];
-  private readonly materials: MeshStandardMaterial[] = [];
+  private readonly meshes: InstancedMesh<SphereGeometry, MeshPhysicalMaterial>[] = [];
+  private readonly materials: MeshPhysicalMaterial[] = [];
+  private readonly caps: InstancedMesh<CylinderGeometry, MeshStandardMaterial>;
+  private readonly capMaterial: MeshStandardMaterial;
   private readonly glow: Points<BufferGeometry, ShaderMaterial>;
   private readonly glowReveal: BufferAttribute;
   private readonly glowUniforms;
   private readonly dummy = new Matrix4();
-  private readonly geometry = new SphereGeometry(1, 20, 14);
+  private readonly geometry = new SphereGeometry(1, 28, 20);
+  private readonly capGeometry = new CylinderGeometry(0.34, 0.42, 0.2, 12);
   private revealTarget = 1;
   private presence = 1;
   private presenceTarget = 1;
@@ -112,7 +117,7 @@ export class Ornaments implements SceneModule, RevealDriven {
       this.items.push({
         kind,
         position,
-        scale: 0.115 + rng() * 0.055,
+        scale: 0.15 + rng() * 0.06,
         order: clamp01(height * 0.62 + rng() * 0.38),
         shown: 1,
         indexInKind: perKind[kind]++,
@@ -121,12 +126,14 @@ export class Ornaments implements SceneModule, RevealDriven {
 
     for (const item of KINDS) {
       const count = perKind[KINDS.indexOf(item)];
-      const material = new MeshStandardMaterial({
+      const material = new MeshPhysicalMaterial({
         color: item.color,
         emissive: item.emissive,
-        emissiveIntensity: 0.85,
-        metalness: 0.6,
-        roughness: 0.32,
+        emissiveIntensity: 0.7,
+        metalness: 0.62,
+        roughness: 0.16,
+        clearcoat: 1,
+        clearcoatRoughness: 0.12,
       });
       const mesh = new InstancedMesh(this.geometry, material, Math.max(1, count));
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -135,6 +142,12 @@ export class Ornaments implements SceneModule, RevealDriven {
       this.meshes.push(mesh);
       this.object3D.add(mesh);
     }
+
+    this.capMaterial = new MeshStandardMaterial({ color: 0xffd98a, metalness: 0.85, roughness: 0.25 });
+    this.caps = new InstancedMesh(this.capGeometry, this.capMaterial, COUNT);
+    this.caps.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.caps.frustumCulled = false;
+    this.object3D.add(this.caps);
 
     const glowGeometry = new BufferGeometry();
     const positions = new Float32Array(COUNT * 3);
@@ -193,7 +206,7 @@ export class Ornaments implements SceneModule, RevealDriven {
   update(dt: number): void {
     this.flash *= Math.exp(-4.5 * dt);
     this.presence += (this.presenceTarget - this.presence) * (1 - Math.exp(-11 * dt));
-    for (const material of this.materials) material.emissiveIntensity = 0.85 * (1 + this.flash * 2.2);
+    for (const material of this.materials) material.emissiveIntensity = 0.7 * (1 + this.flash * 2.2);
     this.glowUniforms.uFlash.value = this.flash;
     this.glowUniforms.uViewScale.value = getViewScale();
 
@@ -214,14 +227,22 @@ export class Ornaments implements SceneModule, RevealDriven {
       const scale = Math.max(0.0001, item.scale * pop * presence);
       this.dummy.makeScale(scale, scale, scale).setPosition(item.position);
       this.meshes[item.kind].setMatrixAt(item.indexInKind, this.dummy);
+      this.dummy
+        .makeScale(scale, scale, scale)
+        .setPosition(item.position.x, item.position.y + scale * 0.92, item.position.z);
+      this.caps.setMatrixAt(i, this.dummy);
       reveals[i] = item.shown * presence;
     });
     for (const mesh of this.meshes) mesh.instanceMatrix.needsUpdate = true;
+    this.caps.instanceMatrix.needsUpdate = true;
     this.glowReveal.needsUpdate = true;
   }
 
   dispose(): void {
     this.geometry.dispose();
+    this.capGeometry.dispose();
+    this.capMaterial.dispose();
+    this.caps.dispose();
     for (const mesh of this.meshes) mesh.dispose();
     for (const material of this.materials) material.dispose();
     this.glow.geometry.dispose();

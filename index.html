@@ -2,10 +2,10 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#02040f" />
-    <meta name="description" content="极光粒子圣诞树：用真实双手手势控制的 3D 粒子交互作品" />
-    <title>极光粒子圣诞树 · 用双手点亮圣诞</title>
+    <meta name="description" content="送给婕宝的极光粒子圣诞树：用真实双手手势控制的 3D 粒子交互作品" />
+    <title>婕宝的极光粒子圣诞树</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l7 14 12-4-7 16 10 14H10l10-14-7-16 12 4z' fill='%238fd3ff'/%3E%3Crect x='28' y='44' width='8' height='14' rx='2' fill='%23ffd27a'/%3E%3C/svg%3E"
@@ -78,10 +78,10 @@
     </style>
   </head>
   <body>
-    <canvas id="scene" aria-label="极光粒子圣诞树三维场景"></canvas>
+    <canvas id="scene" aria-label="婕宝的极光粒子圣诞树三维场景"></canvas>
     <div id="ui-root"></div>
     <div id="boot">
-      <h1 role="status">正在加载极光粒子圣诞树…</h1>
+      <h1 role="status">正在加载婕宝的极光粒子圣诞树…</h1>
       <div class="boot-help">
         <p>停在这里超过几秒，通常是因为直接双击打开了 <code>index.html</code>：浏览器不允许网页从本地文件加载这个应用。</p>
         <p>
@@ -90,19 +90,29 @@
         </p>
       </div>
     </div>
-    <noscript>需要启用 JavaScript 才能体验极光粒子圣诞树。</noscript>
+    <noscript>需要启用 JavaScript 才能体验婕宝的极光粒子圣诞树。</noscript>
     <script>
-      // 直接双击打开（file://）时，下面那个模块脚本根本加载不了。用一段不依赖任何文件的内联脚本当场给出说明；
-      // 生产构建的内容安全策略会按这段脚本的内容哈希放行它（见 vite.config.ts）。
+      // 这段脚本不依赖任何文件，即使在 file:// 或不支持 ES Module 的浏览器里也会执行。
+      // 生产构建的 CSP 会按它的内容哈希放行（见 vite.config.ts）。
       (function () {
         window.__bootScript = 'ran';
         var boot = document.getElementById('boot');
-        if (!boot || location.protocol !== 'file:') return;
-        boot.innerHTML =
-          '<h1 role="alert">不能直接双击 index.html 打开</h1>' +
-          '<p>这个应用需要通过本地服务器打开。浏览器不允许网页从本地文件（file://）加载它，手势识别要用到的摄像头也只在本地服务器下可用。</p>' +
-          '<p>请在项目文件夹里双击 <code>start.bat</code>，它会启动本地服务并自动打开浏览器。</p>' +
-          '<p>也可以在终端运行 <code>npm run dev</code>，再访问 <a href="http://127.0.0.1:5173/">http://127.0.0.1:5173/</a>。</p>';
+        if (!boot) return;
+        if (location.protocol === 'file:') {
+          boot.innerHTML =
+            '<h1 role="alert">不能直接双击 index.html 打开</h1>' +
+            '<p>这个应用需要通过本地服务器打开。浏览器不允许网页从本地文件（file://）加载它，手势识别要用到的摄像头也只在本地服务器下可用。</p>' +
+            '<p>请在项目文件夹里双击 <code>start.bat</code>，它会启动本地服务并自动打开浏览器。</p>' +
+            '<p>也可以在终端运行 <code>npm run dev</code>，再访问 <a href="http://127.0.0.1:5173/">http://127.0.0.1:5173/</a>。</p>';
+          return;
+        }
+        // 微信内置浏览器（尤其 Android X5 内核）可能不支持 ES Module，
+        // 这时下面的模块脚本会被完全忽略，页面就一直停在加载提示上。
+        if (!('noModule' in HTMLScriptElement.prototype)) {
+          boot.innerHTML =
+            '<h1 role="alert">当前浏览器无法运行此应用</h1>' +
+            '<p>微信内置浏览器不支持本应用使用的模块脚本，请点右上角“…”→“在浏览器中打开”，用系统 Safari / Chrome 访问。</p>';
+        }
       })();
     </script>
     <script type="module" src="/src/main.ts"></script>

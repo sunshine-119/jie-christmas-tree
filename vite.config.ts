@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
-import { photoLibrary } from './scripts/vite-photo-library';
+import { photoLibrary } from './scripts/vite-photo-library.ts';
 
 /**
  * 页面里不带 src 的内联脚本（启动说明：直接双击打开时告诉用户该怎么办）按内容哈希放行。
@@ -43,28 +43,41 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [contentSecurityPolicy(), photoLibrary()],
-  // 产物使用相对路径：dist 可以直接作为站点根目录，也可以整体放进任意子目录
-  // （例如本地静态服务器访问 /dist/index.html）而无需重新构建
-  base: './',
-  // 多个开发服务器并行时各用独立的依赖预构建缓存，避免互相覆盖
-  cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
-  build: {
-    target: 'es2022',
-    // three 与 mediapipe 体积较大，属于正常体积，不按 500k 的默认阈值告警
-    chunkSizeWarningLimit: 1600,
-    rollupOptions: {
-      // 主应用与手势验收页都进生产构建（dev/ 下的调试页不进），受同一份 CSP 保护
-      input: { main: 'index.html', acceptance: 'acceptance.html' },
+export default defineConfig(async ({ command }) => {
+  const plugins: Plugin[] = [];
+  if (command === 'build') {
+    // 只在构建时加载：开发服务器不需要 browserslist，
+    // 这样即使 @vitejs/plugin-legacy 的依赖暂时不完整，npm run dev 也能正常启动。
+    const { default: legacy } = await import('@vitejs/plugin-legacy');
+    // 微信内置浏览器（尤其 Android X5）可能不支持 ES Module，生成 nomodule 经典脚本兜底。
+    // 必须放在 CSP 插件前面，让 CSP 能算到它注入的内联脚本哈希。
+    plugins.push(...legacy({ targets: ['defaults', 'not IE 11'] }));
+  }
+  plugins.push(contentSecurityPolicy(), photoLibrary());
+
+  return {
+    plugins,
+    // 产物使用相对路径：dist 可以直接作为站点根目录，也可以整体放进任意子目录
+    // （例如本地静态服务器访问 /dist/index.html）而无需重新构建
+    base: './',
+    // 多个开发服务器并行时各用独立的依赖预构建缓存，避免互相覆盖
+    cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
+    build: {
+      target: 'es2022',
+      // three 与 mediapipe 体积较大，属于正常体积，不按 500k 的默认阈值告警
+      chunkSizeWarningLimit: 1600,
+      rollupOptions: {
+        // 主应用与手势验收页都进生产构建（dev/ 下的调试页不进），受同一份 CSP 保护
+        input: { main: 'index.html', acceptance: 'acceptance.html' },
+      },
     },
-  },
-  server: {
-    // 多个开发预览页（dev/*.html）与并行调试时需要访问子路径
-    fs: { strict: false },
-  },
-  test: {
-    include: ['tests/**/*.test.ts'],
-    environment: 'node',
-  },
+    server: {
+      // 多个开发预览页（dev/*.html）与并行调试时需要访问子路径
+      fs: { strict: false },
+    },
+    test: {
+      include: ['tests/**/*.test.ts'],
+      environment: 'node',
+    },
+  };
 });

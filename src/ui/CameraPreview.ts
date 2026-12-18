@@ -42,39 +42,46 @@ export class CameraPreview {
   private readonly skeletonButton: HTMLButtonElement;
   private readonly stopButton: HTMLButtonElement;
   private readonly deviceSelect: HTMLSelectElement;
+  private readonly toggleButton: HTMLButtonElement;
   private showSkeleton: boolean;
   private hands: readonly (HandFrame | null)[] = [];
   /** 原始观测（未滤波）：预览骨骼用它们画，保证线条跟手零延迟 */
   private rawHands: readonly HandObservation[] = [];
 
-  constructor(actions: UiActions, options: { skeleton: boolean }) {
+  constructor(actions: UiActions, options: { skeleton: boolean; collapsed?: boolean }) {
     this.actions = actions;
     this.showSkeleton = options.skeleton;
 
     this.root = document.createElement('aside');
     this.root.className = 'preview glass';
     this.root.dataset.testid = 'camera-preview';
+    this.root.dataset.interactive = '';
     this.root.innerHTML = `
-      <div class="preview__stage">
-        <video class="preview__video" playsinline muted autoplay></video>
-        <canvas class="preview__overlay"></canvas>
-        <div class="preview__idle" data-interactive>
-          <div class="preview__art">${ICONS.orbit}</div>
-          <p class="preview__idle-title">用手势控制这片星河</p>
-          <p class="preview__idle-text">握拳聚合、张开扩散、捏合看照片</p>
-          <button class="btn btn--primary" type="button" data-testid="btn-camera">${ICONS.camera}<span>启动摄像头</span></button>
+      <button class="preview__toggle" type="button" data-testid="btn-preview-toggle" aria-expanded="true" aria-controls="preview-body" aria-label="收起摄像头面板">
+        <span class="preview__chevron">${ICONS.chevron}</span>
+      </button>
+      <div class="preview__body" id="preview-body">
+        <div class="preview__stage">
+          <video class="preview__video" playsinline muted autoplay></video>
+          <canvas class="preview__overlay"></canvas>
+          <div class="preview__idle" data-interactive>
+            <div class="preview__art">${ICONS.orbit}</div>
+            <p class="preview__idle-title">用手势控制这片星河</p>
+            <p class="preview__idle-text">握拳聚合、张开扩散、捏合看照片</p>
+            <button class="btn btn--primary" type="button" data-testid="btn-camera">${ICONS.camera}<span>启动摄像头</span></button>
+          </div>
         </div>
-      </div>
-      <div class="preview__bar">
-        <div class="preview__tracker" data-testid="tracker-chip"><i></i><span>手势识别未启动</span></div>
-        <div class="preview__tools">
-          <button class="icon-btn" type="button" data-testid="btn-skeleton" title="显示 / 隐藏手部骨骼" aria-label="显示或隐藏手部骨骼" aria-pressed="true"></button>
-          <button class="icon-btn icon-btn--danger" type="button" data-testid="btn-camera-stop" title="关闭摄像头" aria-label="关闭摄像头">${ICONS.cameraOff}</button>
+        <div class="preview__bar">
+          <div class="preview__tracker" data-testid="tracker-chip"><i></i><span>手势识别未启动</span></div>
+          <div class="preview__tools">
+            <button class="icon-btn" type="button" data-testid="btn-skeleton" title="显示 / 隐藏手部骨骼" aria-label="显示或隐藏手部骨骼" aria-pressed="true"></button>
+            <button class="icon-btn icon-btn--danger" type="button" data-testid="btn-camera-stop" title="关闭摄像头" aria-label="关闭摄像头">${ICONS.cameraOff}</button>
+          </div>
         </div>
-      </div>
-      <div class="preview__foot">
-        <select class="preview__device" data-testid="camera-device" aria-label="选择摄像头" hidden></select>
-        <p class="preview__privacy">画面仅在本地处理，不会上传</p>
+        <div class="preview__foot">
+          <select class="preview__device" data-testid="camera-device" aria-label="选择摄像头" hidden></select>
+          <p class="preview__privacy">画面仅在本地处理，不会上传</p>
+        </div>
       </div>
     `;
 
@@ -89,6 +96,7 @@ export class CameraPreview {
     this.privacy = this.root.querySelector('.preview__privacy') as HTMLElement;
     this.skeletonButton = this.root.querySelector('[data-testid="btn-skeleton"]') as HTMLButtonElement;
     this.stopButton = this.root.querySelector('[data-testid="btn-camera-stop"]') as HTMLButtonElement;
+    this.toggleButton = this.root.querySelector('[data-testid="btn-preview-toggle"]') as HTMLButtonElement;
     this.context = this.overlay.getContext('2d');
 
     this.cameraButton = this.root.querySelector('[data-testid="btn-camera"]') as HTMLButtonElement;
@@ -98,8 +106,19 @@ export class CameraPreview {
     this.deviceSelect.addEventListener('change', () => {
       if (this.deviceSelect.value) this.actions.selectCamera(this.deviceSelect.value);
     });
+    this.toggleButton.addEventListener('click', () => {
+      this.setCollapsed(!this.root.classList.contains('is-collapsed'));
+    });
     this.setSkeleton(this.showSkeleton);
     this.setCamera('idle');
+    this.setCollapsed(options.collapsed ?? false);
+  }
+
+  /** 折叠 / 展开整张卡片；收起时内容从命中测试中移除，不误挡三维场景。 */
+  setCollapsed(collapsed: boolean): void {
+    this.root.classList.toggle('is-collapsed', collapsed);
+    this.toggleButton.setAttribute('aria-expanded', String(!collapsed));
+    this.toggleButton.setAttribute('aria-label', collapsed ? '展开摄像头面板' : '收起摄像头面板');
   }
 
   get skeletonVisible(): boolean {
@@ -197,8 +216,9 @@ export class CameraPreview {
     const thread = threaded ? '后台线程' : '主线程';
     this.privacy.textContent =
       delegate && inferenceFps > 0
-        ? `本地识别 · ${delegate} · ${thread} · ${inferenceFps.toFixed(0)} 次/秒 · 不上传`
-        : '画面仅在本地处理，不会上传';
+        ? `本地识别 · ${delegate} · ${thread} · ${inferenceFps.toFixed(0)} 次/秒`
+        : '';
+        // : '画面仅在本地处理，不会上传';
   }
 
   setHands(hands: readonly (HandFrame | null)[]): void {

@@ -24,6 +24,9 @@ export const ICONS = {
   tree: wrap(
     '<path d="M12 3l3.8 5.2h-2.1l3.3 4.8h-2.5l3.5 5.5H6l3.5-5.5H7l3.3-4.8H8.2z"/><path d="M12 18.5V21"/>',
   ),
+  gift: wrap(
+    '<rect x="3.5" y="10" width="17" height="10.5" rx="1.5"/><path d="M3.5 14h17M12 10v10.5"/><path d="M12 10C9.5 10 7 9 7 7.2A2.2 2.2 0 0 1 9.2 5c1.3 0 2.3 1.6 2.8 5zM12 10c2.5 0 5-1 5-2.8A2.2 2.2 0 0 0 14.8 5c-1.3 0-2.3 1.6-2.8 5z"/>',
+  ),
   galaxy: wrap(
     '<circle cx="12" cy="12" r="2.1"/><path d="M12 3.5c4 0 5.6 4.4 3.3 7.1"/><path d="M20.5 12c0 4-4.4 5.6-7.1 3.3"/><path d="M12 20.5c-4 0-5.6-4.4-3.3-7.1"/><path d="M3.5 12c0-4 4.4-5.6 7.1-3.3"/>',
   ),
@@ -46,6 +49,7 @@ export const ICONS = {
   help: wrap(
     '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><path d="M12 17h.01"/>',
   ),
+  chevron: wrap('<path d="M6 9l6 6 6-6"/>'),
   close: wrap('<path d="M6 6l12 12M18 6 6 18"/>'),
   skip: wrap('<path d="M6 5l8 7-8 7z"/><path d="M17.5 5v14"/>'),
   fist: wrap(

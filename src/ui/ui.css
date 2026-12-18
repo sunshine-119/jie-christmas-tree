@@ -183,7 +183,7 @@
 .ui .title-sub {
   position: absolute;
   left: 50%;
-  top: 12.2%;
+  top: 18%;
   transform: translate(-50%, 10px);
   text-align: center;
   opacity: 0;
@@ -231,6 +231,110 @@
   top: 20px;
   width: 238px;
   padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  touch-action: none;
+  max-height: 620px;
+  transition: width 0.16s ease-out, max-height 0.16s ease-out, padding 0.16s ease-out, box-shadow 0.16s ease-out;
+}
+
+.preview__toggle,
+.panel__toggle {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  color: rgba(234, 242, 255, 0.9);
+  background: rgba(12, 22, 48, 0.78);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px rgba(170, 214, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  touch-action: none;
+  transition: opacity 0.12s ease-out, transform 0.12s ease-out, background 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+
+.preview__toggle:hover,
+.panel__toggle:hover {
+  background: rgba(140, 190, 255, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(180, 220, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* 鼠标设备：展开时图标默认隐藏，悬浮卡片才显示；收起后图标常显，避免空方块 */
+@media (hover: hover) {
+  .preview:not(.is-collapsed) .preview__toggle,
+  .panel:not(.is-collapsed) .panel__toggle {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(4px, -4px) scale(0.9);
+  }
+
+  .preview:not(.is-collapsed):hover .preview__toggle,
+  .preview:not(.is-collapsed):focus-within .preview__toggle,
+  .panel:not(.is-collapsed):hover .panel__toggle,
+  .panel:not(.is-collapsed):focus-within .panel__toggle {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+
+.preview__chevron svg,
+.panel__chevron svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.16s ease-out;
+}
+
+.preview__body,
+.panel__tools {
+  width: 100%;
+  min-width: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+.preview.is-collapsed .preview__body,
+.panel.is-collapsed .panel__tools {
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.preview.is-collapsed,
+.panel.is-collapsed {
+  width: 40px;
+  max-height: 40px;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 收起后整张卡片消失，只剩一个圆形图标按钮 */
+.preview.is-collapsed .preview__toggle,
+.panel.is-collapsed .panel__toggle {
+  inset: 0;
+  margin: auto;
+  transform: none;
+}
+
+.preview.is-collapsed .preview__chevron svg,
+.panel.is-collapsed .panel__chevron svg {
+  transform: rotate(-90deg);
+}
+
+.preview__body {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -423,11 +527,25 @@
   position: absolute;
   right: 22px;
   bottom: 24px;
-  /* 两列网格比单列竖排更紧凑，少遮挡画面 */
+  width: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  touch-action: none;
+  max-height: 620px;
+  transition: width 0.16s ease-out, max-height 0.16s ease-out, padding 0.16s ease-out, box-shadow 0.16s ease-out;
+}
+
+/* 两列网格比单列竖排更紧凑，少遮挡画面 */
+.panel__tools {
   display: grid;
   grid-template-columns: repeat(2, 44px);
   gap: 4px;
-  padding: 8px;
+}
+
+.ui .panel.is-collapsed {
+  max-height: 40px;
 }
 
 .ui .tool {
@@ -899,7 +1017,7 @@
 .ui .toasts {
   position: absolute;
   left: 50%;
-  top: calc(12.2% + 48px);
+  top: calc(18% + 48px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -974,6 +1092,11 @@
     padding: 6px;
   }
 
+  .ui .preview.is-collapsed {
+    width: 40px;
+    padding: 0;
+  }
+
   .preview__privacy,
   .preview__idle-text {
     display: none;
@@ -992,8 +1115,20 @@
   .ui .panel {
     right: 12px;
     bottom: 74px;
+    width: 90px;
     gap: 2px;
     padding: 6px;
+  }
+
+  .ui .panel.is-collapsed {
+    width: 40px;
+    max-height: 40px;
+    padding: 0;
+  }
+
+  .panel__tools {
+    grid-template-columns: repeat(2, 38px);
+    gap: 2px;
   }
 
   .tool {

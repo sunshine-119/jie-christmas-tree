@@ -1,5 +1,6 @@
 import type { GroundRings } from '../effects/GroundRings';
 import type { EnergyCore } from '../particles/EnergyCore';
+import type { Gifts } from '../particles/Gifts';
 import type { Ornaments } from '../particles/Ornaments';
 import type { ParticleTree } from '../particles/ParticleTree';
 import type { SpiralBuilder } from '../particles/SpiralBuilder';
@@ -14,6 +15,7 @@ export interface BuildDirectorDeps {
   spiral: SpiralBuilder;
   star: TreeStar;
   ornaments: Ornaments;
+  gifts: Gifts;
   core: EnergyCore;
   rings: GroundRings;
   text: ParticleText;
@@ -60,7 +62,7 @@ export class BuildDirector {
 
   /** 从头播放片头：先把所有模块复位到未构建状态 */
   play(): void {
-    const { tree, spiral, star, ornaments, core, rings, text, photos } = this.deps;
+    const { tree, spiral, star, ornaments, gifts, core, rings, text, photos } = this.deps;
     photos.unfocus();
     photos.release();
     photos.object3D.visible = false;
@@ -68,6 +70,7 @@ export class BuildDirector {
     spiral.setBuild(0);
     star.setIgnite(0);
     ornaments.setReveal(0);
+    gifts.setReveal(0);
     rings.setReveal(0);
     core.setGenesis(0);
     text.setReveal(0);
@@ -83,11 +86,12 @@ export class BuildDirector {
   skip(): void {
     if (!this.playing) return;
     this.playing = false;
-    const { tree, spiral, star, ornaments, core, rings, text } = this.deps;
+    const { tree, spiral, star, ornaments, gifts, core, rings, text } = this.deps;
     tree.setBuild(1);
     spiral.setBuild(1);
     star.setIgnite(1);
     ornaments.setReveal(1);
+    gifts.setReveal(1);
     rings.setReveal(1);
     core.setGenesis(1);
     text.setReveal(1);
@@ -123,7 +127,7 @@ export class BuildDirector {
   }
 
   private apply(t: number): void {
-    const { tree, spiral, star, ornaments, core, rings, text } = this.deps;
+    const { tree, spiral, star, ornaments, gifts, core, rings, text } = this.deps;
     const { build, text: textDuration, settle } = BuildDirector.DURATION;
     const tl = BUILD_TIMELINE;
 
@@ -136,6 +140,7 @@ export class BuildDirector {
     core.setGenesis(easeOutCubic(range(p, tl.genesis[0], tl.streak[1])));
     star.setIgnite(easeOutCubic(range(p, tl.starIgnite[0], tl.starIgnite[1])));
     ornaments.setReveal(range(p, tl.ornaments[0], tl.ornaments[1]));
+    gifts.setReveal(range(p, tl.ornaments[0], Math.min(1, tl.ornaments[1] + 0.08)));
     rings.setReveal(easeOutCubic(range(p, tl.rings[0], tl.rings[1])));
 
     if (t >= build && !this.photosReleased) this.releasePhotos(0.35);

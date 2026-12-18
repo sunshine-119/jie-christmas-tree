@@ -107,9 +107,9 @@ export class ParticleText implements SceneModule, RevealDriven {
     this.camera = camera;
     this.quality = quality;
     this.options = {
-      text: 'Merry Christmas',
-      width: 11.8,
-      fontFamily: "'Playfair Display', 'Georgia', 'Times New Roman', serif",
+      text: '婕宝 Merry Christmas',
+      width: 12.4,
+      fontFamily: "'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', serif",
       position: [0, 9.2, 0],
       ...options,
     };
