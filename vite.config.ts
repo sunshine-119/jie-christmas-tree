@@ -25,20 +25,24 @@ function contentSecurityPolicy(): Plugin {
   return {
     name: 'aurora:content-security-policy',
     apply: 'build',
-    transformIndexHtml(html) {
-      const policy = [
-        "default-src 'self'",
-        ["script-src 'self' 'wasm-unsafe-eval'", ...inlineScriptHashes(html)].join(' '),
-        "worker-src 'self' blob:",
-        "style-src 'self' 'unsafe-inline'",
-        "font-src 'self' data:",
-        "img-src 'self' data: blob:",
-        "media-src 'self' blob:",
-        "connect-src 'self'",
-        "object-src 'none'",
-        "base-uri 'self'",
-      ].join('; ');
-      return html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+    // 必须等 legacy 插件注入完内联脚本再计算哈希（它的 transformIndexHtml 是 post 阶段）
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const policy = [
+          "default-src 'self'",
+          ["script-src 'self' 'wasm-unsafe-eval' data:", ...inlineScriptHashes(html)].join(' '),
+          "worker-src 'self' blob:",
+          "style-src 'self' 'unsafe-inline'",
+          "font-src 'self' data:",
+          "img-src 'self' data: blob:",
+          "media-src 'self' blob:",
+          "connect-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+        ].join('; ');
+        return html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+      },
     },
   };
 }
