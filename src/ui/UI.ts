@@ -160,7 +160,7 @@ class UiController implements UI {
           <h2 class="gift-card__title" data-testid="gift-title"></h2>
           <p class="gift-card__message" data-testid="gift-message"></p>
           <p class="gift-card__note" data-testid="gift-note"></p>
-          <button class="gift-card__next" type="button" data-testid="btn-gift-next">换一份礼物</button>
+          <button class="gift-card__next" type="button" data-testid="btn-gift-next">下一份礼物</button>
         </div>
       </div>
 

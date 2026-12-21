@@ -134,23 +134,25 @@ export interface TreeLayoutData {
 const SILVER = new Color(PALETTE.silverWhite);
 const ICE = new Color(PALETTE.iceBlue);
 const DEEP_ICE = new Color(PALETTE.deepIce);
+const PINE = new Color(PALETTE.pine);
+const EVERGREEN = new Color(PALETTE.evergreen);
+const MINT = new Color(PALETTE.mint);
 const GOLD = new Color(PALETTE.gold);
 const AMBER = new Color(PALETTE.amber);
 /** 树干的深金棕 */
 const BARK = new Color(0x7a4a26);
 
 /**
- * 细尘的基色：银白 / 冰蓝 / 暖金三峰。金色占两成，给树身铺一层暖金基调，
- * 与亮尘、余烬的金色呼应，树才不显得一片冷白、更有节日暖意。
- * 冰蓝一端往深冰蓝压：冰蓝 (0.28, 0.65, 1.0) 在一两像素的小点上和银白几乎分不开，
- * 压深之后 R 通道降下来，蓝才认得出。
+ * 细尘的基色：银白 / 冰蓝 / 松绿 / 暖金四峰。
+ * 松绿占两成半，给树身铺出圣诞树的底色；冰蓝与银白负责通透感，暖金与余烬呼应。
+ * 绿色亮度天生偏低，返回 green 标记供亮度补偿，避免绿点比周围暗一截。
  */
-function dustColor(rng: Rng): { color: Color; ice: number } {
+function dustColor(rng: Rng): { color: Color; ice: number; green: number } {
   const roll = rng();
-  if (roll < 0.4) return { color: mixColor(SILVER, ICE, rng() * 0.3), ice: 0 };
-  if (roll < 0.8) return { color: mixColor(ICE, DEEP_ICE, rng() * 0.55), ice: 1 };
-  // 暖金：偏 gold，混入少量 amber 增加层次
-  return { color: mixColor(GOLD, AMBER, rng() * 0.5), ice: 0 };
+  if (roll < 0.27) return { color: mixColor(SILVER, ICE, rng() * 0.3), ice: 0, green: 0 };
+  if (roll < 0.48) return { color: mixColor(ICE, DEEP_ICE, rng() * 0.55), ice: 1, green: 0 };
+  if (roll < 0.83) return { color: mixColor(EVERGREEN, PINE, 0.35 + rng() * 0.55), ice: 0, green: 1 };
+  return { color: mixColor(GOLD, AMBER, rng() * 0.5), ice: 0, green: 0 };
 }
 
 /** 各旋臂起点的方位角（均匀分布在圆周上） */
@@ -544,15 +546,24 @@ export function generateTreeLayout(count: number, seed = LAYOUT_SEED): TreeLayou
         base = dust.color;
         // 冰蓝的亮度（luma）天生比银白低三成左右，不补偿的话蓝点会比白点暗一截
         const iceBoost = lerp(1, 1.35, dust.ice);
-        brightness = shade * randRange(rng, BRIGHTNESS.dust[0], BRIGHTNESS.dust[1]) * iceBoost;
+        const greenBoost = lerp(1, 1.75, dust.green);
+        brightness = shade * randRange(rng, BRIGHTNESS.dust[0], BRIGHTNESS.dust[1]) * iceBoost * greenBoost;
       } else if (kind === PARTICLE_KIND.bright) {
-        // 亮尘：以冰蓝为主，银白次之，约四分之一是金色——金色与细尘的暖金呼应
+        // 亮尘：冰蓝 / 银白 / 松绿 / 暖金四色，绿色提亮枝层的圣诞感
         const roll = rng();
-        base = roll < 0.25 ? goldMix(rng) : roll < 0.55 ? mixColor(SILVER, ICE, rng() * 0.3) : mixColor(ICE, DEEP_ICE, rng() * 0.45);
-        brightness = shade * randRange(rng, BRIGHTNESS.bright[0], BRIGHTNESS.bright[1]) * (roll >= 0.55 ? 1.25 : 1);
+        base =
+          roll < 0.2
+            ? goldMix(rng)
+            : roll < 0.45
+              ? mixColor(SILVER, ICE, rng() * 0.3)
+              : roll < 0.78
+                ? mixColor(PINE, MINT, rng() * 0.55)
+                : mixColor(ICE, DEEP_ICE, rng() * 0.45);
+        brightness = shade * randRange(rng, BRIGHTNESS.bright[0], BRIGHTNESS.bright[1]) * (roll >= 0.45 ? 1.25 : 1);
       } else {
-        // 四芒闪光：白核，带金或冰色（金占一半，暖金星光更抢眼）
-        base = mixColor(SILVER, rng() < 0.5 ? GOLD : ICE, 0.5);
+        // 四芒闪光：白核，带金 / 冰 / 薄荷绿
+        const tint = rng();
+        base = mixColor(SILVER, tint < 0.4 ? GOLD : tint < 0.75 ? ICE : MINT, 0.5);
         brightness = shade * randRange(rng, BRIGHTNESS.star[0], BRIGHTNESS.star[1]);
       }
       emit(kind, ORIGIN.surface, px, py, pz, base, brightness);
@@ -576,7 +587,7 @@ export function generateTreeLayout(count: number, seed = LAYOUT_SEED): TreeLayou
       Math.cos(ang) * rho,
       y,
       Math.sin(ang) * rho,
-      isBright ? ICE : DEEP_ICE,
+      isBright ? mixColor(ICE, MINT, 0.5) : mixColor(EVERGREEN, DEEP_ICE, 0.18 + rng() * 0.22),
       brightness,
       3,
     );
@@ -638,16 +649,25 @@ export function generateTreeLayout(count: number, seed = LAYOUT_SEED): TreeLayou
       kind === PARTICLE_KIND.bright ? BRIGHTNESS.tipBright : kind === PARTICLE_KIND.star ? BRIGHTNESS.tipStar : BRIGHTNESS.tipDust;
     const roll = rng();
     if (kind === PARTICLE_KIND.bright) {
-      // 枝梢上的亮尘同样以冰蓝为主
-      base = roll < 0.1 ? goldMix(rng) : roll < 0.4 ? mixColor(SILVER, ICE, rng() * 0.3) : mixColor(ICE, DEEP_ICE, rng() * 0.45);
-      brightness = shade * randRange(rng, range[0], range[1]) * (roll >= 0.4 ? 1.25 : 1);
+      // 枝梢亮尘：绿色占比更高，勾出圣诞树的分层轮廓
+      base =
+        roll < 0.1
+          ? goldMix(rng)
+          : roll < 0.3
+            ? mixColor(SILVER, ICE, rng() * 0.3)
+            : roll < 0.78
+              ? mixColor(PINE, MINT, rng() * 0.6)
+              : mixColor(ICE, DEEP_ICE, rng() * 0.45);
+      brightness = shade * randRange(rng, range[0], range[1]) * (roll >= 0.3 ? 1.25 : 1);
     } else if (kind === PARTICLE_KIND.star) {
-      base = mixColor(SILVER, rng() < 0.4 ? GOLD : ICE, 0.5); // 白核，带金或冰色
+      const tint = rng();
+      base = mixColor(SILVER, tint < 0.35 ? GOLD : tint < 0.7 ? ICE : MINT, 0.5);
       brightness = shade * randRange(rng, range[0], range[1]);
     } else {
       const dust = dustColor(rng);
       base = dust.color;
-      brightness = shade * randRange(rng, range[0], range[1]) * lerp(1, 1.35, dust.ice);
+      brightness =
+        shade * randRange(rng, range[0], range[1]) * lerp(1, 1.35, dust.ice) * lerp(1, 1.75, dust.green);
     }
     emit(kind, ORIGIN.tip, px, py, pz, base, brightness, kind === PARTICLE_KIND.star ? 1 : 1.5);
   }

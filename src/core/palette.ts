@@ -23,6 +23,10 @@ export const PALETTE = {
   silverWhite: 0xf4f8ff,
   iceBlue: 0x8fd3ff,
   deepIce: 0x4a9fe8,
+  /** 圣诞树绿：深松绿铺体积，亮薄荷绿提枝梢层次 */
+  pine: 0x1f7a4d,
+  evergreen: 0x0f5138,
+  mint: 0x8ce8b4,
   gold: 0xffd27a,
   amber: 0xffa53d,
 
