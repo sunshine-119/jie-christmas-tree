@@ -30,8 +30,7 @@ import { TreeStar } from '../particles/TreeStar';
 import type { PhotoCard } from '../photos/PhotoCard';
 import { PhotoManager } from '../photos/PhotoManager';
 import {
-  uploadLibraryPhotos,
-  listLibraryPhotos,
+  listStaticPhotos,
   captionFromPhotoName,
   type LibraryPhoto,
 } from '../photos/photoLibrary';
@@ -886,11 +885,11 @@ export class App {
   }
 
   /**
-   * 照片卡片的来源二选一：项目 user-photos 目录里有图就只展示用户的图（不再加载内置示例），
-   * 目录为空或接口不可用（静态部署）时才加载内置的 6 张示例卡片。
+   * 照片来源：public/user-photos/manifest.json 里列出的静态图片；
+   * 清单为空时加载内置的 6 张示例卡片。接口方式暂未启用。
    */
   private async initPhotos(): Promise<void> {
-    const items = await listLibraryPhotos();
+    const items = await listStaticPhotos();
     if (items.length === 0 || this.photos.isDisposed) {
       void this.photos.loadDefaults();
       return;
@@ -956,30 +955,9 @@ export class App {
     }
     try {
       if (this.director.isPlaying) this.director.skip();
-      // 先尝试保存到项目的 user-photos 目录；接口不可用时退回纯内存展示
-      let saved: LibraryPhoto[] = [];
-      try {
-        saved = await uploadLibraryPhotos(list);
-      } catch (error) {
-        console.warn('[照片] 本地保存不可用，本次只在浏览器里显示：', error);
-      }
-      if (saved.length > 0) {
-        let added = 0;
-        for (const item of saved) {
-          const bitmap = await this.fetchPhotoBitmap(item.url);
-          if (!bitmap) continue;
-          this.photos.addImage(bitmap, captionFromPhotoName(item.name));
-          bitmap.close();
-          added++;
-        }
-        if (added > 0) {
-          this.ui.toast({ message: `已添加 ${added} 张照片，已保存到项目 user-photos 目录`, kind: 'success' });
-          return;
-        }
-      }
-      // 回退：直接从用户选中的文件解码，不落盘
+      // 用户上传只做本次会话的临时回显，不落盘、不走接口
       const cards = await this.photos.addFiles(list);
-      this.ui.toast({ message: `已添加 ${cards.length} 张照片`, kind: 'success' });
+      this.ui.toast({ message: `已添加 ${cards.length} 张照片（仅本次查看）`, kind: 'success' });
     } catch (error) {
       console.error('[照片]', error);
       this.ui.toast({ message: '照片读取失败，请换一张试试', kind: 'error' });

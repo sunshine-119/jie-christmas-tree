@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
-import { photoLibrary } from './scripts/vite-photo-library.ts';
+// 照片接口暂未启用：图片改为 public/user-photos/ 静态清单加载
+// import { photoLibrary } from './scripts/vite-photo-library.ts';
 
 /**
  * 页面里不带 src 的内联脚本（启动说明：直接双击打开时告诉用户该怎么办）按内容哈希放行。
@@ -57,7 +58,7 @@ export default defineConfig(async ({ command }) => {
     // 必须放在 CSP 插件前面，让 CSP 能算到它注入的内联脚本哈希。
     plugins.push(...legacy({ targets: ['defaults', 'not IE 11'] }));
   }
-  plugins.push(contentSecurityPolicy(), photoLibrary());
+  plugins.push(contentSecurityPolicy());
 
   return {
     plugins,

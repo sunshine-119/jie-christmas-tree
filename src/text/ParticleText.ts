@@ -111,7 +111,8 @@ export class ParticleText implements SceneModule, RevealDriven {
       text: `${NICKNAME} Merry Christmas`,
       width: 12.4,
       fontFamily: "'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', serif",
-      position: [0, 9.2, 0],
+      // 手机竖屏画面更窄，粒子标题上移，把中下部空间留给树与照片
+      position: window.matchMedia('(max-width: 760px)').matches ? [0, 10.6, 0] : [0, 9.2, 0],
       ...options,
     };
     this.object3D.position.set(...this.options.position);

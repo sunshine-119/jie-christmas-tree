@@ -196,9 +196,24 @@
   transform: translate(-50%, 0);
 }
 
-/* 照片预览时把文案上移到预览图上方，避免压在照片上 */
-.ui.is-focused .title-sub {
-  top: 13.5%;
+/* 桌面端文案靠左显示，移动端保持居中 */
+@media (min-width: 761px) {
+  .ui .title-sub {
+    left: 22px;
+    transform: translate(0, 10px);
+    text-align: left;
+  }
+
+  .title-sub.is-visible {
+    transform: translate(0, 0);
+  }
+}
+
+/* 移动端照片预览时仍把文案上移，避免压在预览图上 */
+@media (max-width: 760px) {
+  .ui.is-focused .title-sub {
+    top: 13.5%;
+  }
 }
 
 .guide__card .mobile-tip {
@@ -1296,8 +1311,17 @@
     display: none;
   }
 
+  .title-sub__cn {
+    white-space: nowrap;
+    padding-left: 0;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+  }
+
   .title-sub__en {
-    letter-spacing: 0.24em;
+    white-space: nowrap;
+    font-size: 8px;
+    letter-spacing: 0.18em;
   }
 
   .ui .skip {

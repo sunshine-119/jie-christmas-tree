@@ -19,7 +19,7 @@
 - **真实手势交互**：MediaPipe HandLandmarker 本地推理 → One Euro 滤波 → 手势状态机，握拳聚合、张手散开、捏合看照片、挥手爆发
 - **后台线程推理**：识别跑在 Web Worker 里，主线程每帧只递一张 `ImageBitmap`，推理再慢也卡不住画面
 - **形态转换**：树 ↔ 星河是连续可调的形变，粒子沿螺旋彗星轨迹逐颗飞入，散开时绕盘面较差自转，形成真正的旋涡星系
-- **拍立得照片系统**：照片环绕树缓慢公转，捏合随机放大展示、张开手收回；支持上传本地照片并写入磁盘
+- **拍立得照片系统**：照片环绕树缓慢公转，捏合随机放大展示、张开手收回；支持从静态目录加载照片，用户上传仅本次临时查看
 - **场景氛围**：极光天空、星空、雪山、金色地轨、飘雪、偶发流星
 - **自适应画质**：启动时按显卡自动选档，运行中根据帧率自动升降（高 / 中 / 低三档），核显也能流畅跑
 
@@ -95,14 +95,14 @@ npm run preview    # 本地预览生产构建 → http://127.0.0.1:4173
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
-| **用户照片** | `user-photos/` | 仓库自带一组示例照片（拍立得风格素材）。也可以把 JPG / PNG / WebP / GIF / BMP / AVIF 放进去，刷新即出现在树上（按修改时间取最新 12 张）；页面点「上传照片」同样会写入这个目录 |
+| **用户照片** | `public/user-photos/` | 把 JPG / PNG / WebP 等图片放进这个目录，并在 `public/user-photos/manifest.json` 中按期望顺序列出文件名，刷新即可出现在树上；页面点「上传照片」只在本次会话内临时回显，不落盘 |
 | 默认示例卡片 | `src/photos/defaultArtwork.ts` | 目录为空时展示的 6 张程序化生成的拍立得插画（Canvas 绘制，非位图） |
 | 手势识别模型 | `public/models/hand_landmarker.task` | 约 7.8 MB，已随仓库提供；缺失时 `npm run assets` 会重新下载 |
 | MediaPipe wasm 运行时 | `public/mediapipe/wasm/` | 构建产物的一部分，运行时从同源加载，不访问外网 |
 | 文档截图 | `docs/screenshots/` | README 引用的所有截图 |
 | 演示录像 | `docs/recordings/` | **不进仓库**（体积原因），可用 `npm run demo:record` 重新生成 |
 
-照片展示规则：目录里有图时只展示用户的图；最多同时 12 张（超出时最旧的一张缩回树心退场）；卡片永远清晰——绕到树后时通过独立掩码通道跳过景深虚化。
+照片展示规则：清单里有图时只展示静态目录里的图；最多同时 12 张（超出时最旧的一张缩回树心退场）；卡片永远清晰——绕到树后时通过独立掩码通道跳过景深虚化。
 
 ## 项目结构
 
@@ -134,7 +134,7 @@ public/                          wasm 运行时、手部关键点模型
 纯静态项目，`npm run build` 产出的 `dist/` 可直接托管在 GitHub Pages、Vercel、Netlify、对象存储 + CDN 或自建 nginx 上。
 
 - **必须 HTTPS**：`getUserMedia` 只在安全上下文可用（`https://` 或 `localhost`）。静态托管平台自带证书；自建服务器需自配 TLS，否则「启动摄像头」不可用（鼠标、键盘操作不受影响）
-- **照片落盘的差异**：「上传照片保存到 `user-photos/`」由 Vite 插件提供的本地接口实现，只在 `npm run dev` / `npm run preview` 下存在。部署成纯静态站点后接口不存在，应用自动回退为「内置示例卡片 + 本次会话内有效」，不会报错。需要访客持久上传时，把 `scripts/vite-photo-library.ts` 的接口搬到正式后端即可
+- **照片来源**：当前只走 `public/user-photos/manifest.json` 静态清单；用户手动上传的照片只在当前浏览器会话内临时显示，不落盘。接口上传/获取实现暂留但未启用，后续接后端时再恢复 `scripts/vite-photo-library.ts` 与 `src/photos/photoLibrary.ts` 中的接口调用
 - **路径不挑目录**：构建产物使用相对路径，`dist/` 既可以作为站点根目录，也可以整体放进任意子目录（例如本地静态服务器访问 `http://127.0.0.1:5500/dist/index.html`），挂在 `https://example.com/tree/` 同样无需改配置
 - **模型文件**：`public/models/hand_landmarker.task` 已随仓库提交，部署产物自带，无需外网
 
@@ -168,8 +168,8 @@ npm run typecheck   # 仅类型检查
 ## 隐私
 
 - 摄像头默认关闭，只有用户点击并授权后才打开
-- 画面与识别全部在浏览器本地完成；上传的照片只写入**本机**的 `user-photos/`，不会上传到任何网站
-- 仓库里的 `user-photos/` 只包含项目自带的示例素材；换成你自己的照片后，注意是否要一并提交（可在 `.gitignore` 中排除）
+- 画面与识别全部在浏览器本地完成；上传的照片只在当前页面临时显示，不会写入磁盘或上传到任何网站
+- 仓库里的 `public/user-photos/` 存放静态展示素材；换成你自己的照片后，记得同步更新 `manifest.json`
 - `@mediapipe/tasks-vision` 内置一条向 Google 发送使用统计的行为；项目在加载该库前用 `src/camera/NetworkGuard.ts` 接管网络请求（只放行同源），生产构建额外注入 `connect-src 'self'` 的 CSP，两端都有自动化测试守护
 
 ## 常见问题
@@ -179,7 +179,7 @@ npm run typecheck   # 仅类型检查
 | 打开页面一片空白 / 只看到说明 | 直接用 `file://` 打开了。请用 `npm run dev` 或 `start.bat` |
 | 「启动摄像头」无反应 | 页面不是 `https://` 或 `localhost`；或浏览器未授予权限 |
 | 识别很慢、状态栏提示显卡被占用 | 关掉同时运行的游戏 / 录屏 / 另一个 3D 页面 |
-| 部署后照片不显示 | 静态部署没有照片库接口，属预期行为（见「部署」一节） |
+| 部署后照片不显示 | 检查 `public/user-photos/manifest.json` 是否列出了文件名、图片是否随构建产物发布 |
 | 核显上仍偏卡 | 用 `?q=low` 强制低档；或告诉我你的显卡型号，画质档位还能再调 |
 
 更多技术细节见 [模块契约](docs/CONTRACTS.md)、[技术调研](docs/tech-research.md)、[验收报告](docs/acceptance-report.md)。

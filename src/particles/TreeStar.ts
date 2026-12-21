@@ -49,6 +49,28 @@ const FRAGMENT = /* glsl */ `
     vec3 c = uColor * (body * 0.45 + core * 0.85 + halo) + vec3(1.0, 0.96, 0.86) * rays * 0.38 * shimmer;
     c *= 1.0 + uFlash * 1.6;
     float alpha = (body * 0.72 + core * 0.55 + halo + rays * 0.45) * uIgnite;
+
+    // 圣诞帽：与星体共用同一块 billboard，平滑边缘 + 轻微摆动，避免生硬贴片感
+    float sway = 0.018 * sin(uTime * 1.1);
+    vec2 hq = q - vec2(sway, 0.0);
+    float t = clamp((hq.y - 0.30) / 0.32, 0.0, 1.0);
+    float leftEdge = mix(-0.20, 0.28, t);
+    float rightEdge = mix(0.16, 0.28, t);
+    float hatCone = smoothstep(leftEdge - 0.02, leftEdge + 0.02, hq.x)
+                  * (1.0 - smoothstep(rightEdge - 0.02, rightEdge + 0.02, hq.x))
+                  * smoothstep(0.28, 0.32, hq.y)
+                  * (1.0 - smoothstep(0.60, 0.64, hq.y));
+    float brim = (1.0 - smoothstep(0.055, 0.075, abs(hq.y - 0.30)))
+               * (1.0 - smoothstep(0.22, 0.26, abs(hq.x)));
+    float pom = 1.0 - smoothstep(0.055, 0.075, length(hq - vec2(0.28, 0.62)));
+    float hatMask = max(hatCone, max(brim, pom));
+    // 帽檐区域压掉身后星体的白光，否则加色混合会把红色冲成白色
+    c *= 1.0 - hatMask * 0.98;
+    alpha *= 1.0 - hatMask * 0.98;
+    vec3 hatColor = mix(vec3(1.0, 0.0, 0.02) * hatCone, vec3(1.0, 0.96, 0.9), max(brim, pom));
+    c += hatColor * (0.7 + 0.16 * shimmer) * uIgnite;
+    alpha += hatMask * 0.95 * uIgnite;
+
     gl_FragColor = vec4(c, alpha);
   }
 `;

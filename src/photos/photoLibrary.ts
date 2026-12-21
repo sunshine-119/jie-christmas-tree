@@ -87,31 +87,36 @@ export function captionFromPhotoName(name: string): string {
   return stem.replace(/^[\s._-]+|[\s._-]+$/g, '').slice(0, 40) || 'A Memory';
 }
 
-/** 列出本地照片库里的图片。接口不可用（例如静态部署）时返回空数组。 */
-export async function listLibraryPhotos(): Promise<LibraryPhoto[]> {
+/**
+ * 静态照片清单：public/user-photos/manifest.json。
+ * 往 public/user-photos 放图后，把文件名按期望顺序写进 manifest 即可，不需要接口。
+ */
+export async function listStaticPhotos(): Promise<LibraryPhoto[]> {
   try {
-    const response = await fetch(`${PHOTO_API_BASE}/list`, { cache: 'no-store' });
+    const response = await fetch(`${PHOTO_FILE_BASE}/manifest.json`);
     if (!response.ok) return [];
     const data: unknown = await response.json();
-    if (!data || typeof data !== 'object' || !Array.isArray((data as { files?: unknown }).files)) return [];
-    return (data as { files: LibraryPhoto[] }).files.filter(
-      (item) => item && typeof item.name === 'string' && typeof item.url === 'string',
-    );
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((name): name is string => typeof name === 'string' && Boolean(sanitizePhotoName(name)))
+      .map((name) => ({ name, url: photoUrl(name), size: 0, mtime: 0 }));
   } catch {
     return [];
   }
 }
 
 /**
- * 把文件保存到本地照片库。接口不可用则返回空数组，调用方据此回退到纯内存展示。
- * 用 FormData 提交，字段名固定为 `files`，可一次传多张。
+ * 接口获取暂未启用，保留签名以便后续恢复；当前返回空数组。
+ * 原实现：GET `${PHOTO_API_BASE}/list`。
  */
-export async function uploadLibraryPhotos(files: File[]): Promise<LibraryPhoto[]> {
-  const body = new FormData();
-  for (const file of files) body.append('files', file, file.name);
-  const response = await fetch(`${PHOTO_API_BASE}/upload`, { method: 'POST', body });
-  if (!response.ok) throw new Error(`上传失败：HTTP ${response.status}`);
-  const data: unknown = await response.json();
-  if (!data || typeof data !== 'object' || !Array.isArray((data as { files?: unknown }).files)) return [];
-  return (data as { files: LibraryPhoto[] }).files;
+export async function listLibraryPhotos(): Promise<LibraryPhoto[]> {
+  return [];
+}
+
+/**
+ * 接口上传暂未启用，保留签名以便后续恢复；当前返回空数组。
+ * 原实现：POST FormData 到 `${PHOTO_API_BASE}/upload`。
+ */
+export async function uploadLibraryPhotos(_files: File[]): Promise<LibraryPhoto[]> {
+  return [];
 }
