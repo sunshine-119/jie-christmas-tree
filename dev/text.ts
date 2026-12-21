@@ -1,5 +1,6 @@
 // 粒子文字预览：?reveal=0..1 固定揭示进度（默认 1），?text=... 更换文字
 import '@fontsource/playfair-display/900.css';
+import { NICKNAME } from '../src/core/nickname';
 import { createHarness } from './kit';
 import { ParticleText } from '../src/text/ParticleText';
 
@@ -17,5 +18,5 @@ if (reveal !== null) {
   });
 }
 
-void text.build(h.params.get('text') ?? '婕宝 Merry Christmas');
+void text.build(h.params.get('text') ?? `${NICKNAME} Merry Christmas`);
 h.onTick((dt, t) => text.update(dt, t));

@@ -8,6 +8,7 @@ import {
   Points,
   ShaderMaterial,
 } from 'three';
+import { NICKNAME } from '../core/nickname';
 import { PALETTE } from '../core/palette';
 import type { QualityPreset } from '../core/types';
 import type { SceneModule } from '../core/types';
@@ -107,7 +108,7 @@ export class ParticleText implements SceneModule, RevealDriven {
     this.camera = camera;
     this.quality = quality;
     this.options = {
-      text: '婕宝 Merry Christmas',
+      text: `${NICKNAME} Merry Christmas`,
       width: 12.4,
       fontFamily: "'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', serif",
       position: [0, 9.2, 0],

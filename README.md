@@ -2,6 +2,8 @@
 
 > 一棵为婕宝准备的、由数万颗粒子构成的 3D 圣诞树，立在极光、雪山与星空之下。伸出双手，用摄像头识别的手势把它散成星河、聚合成树，捏合手指就能唤出一张照片。
 
+昵称统一从 URL 参数 `nickname` 读取（例如 `?nickname=小雪`），不传时默认「婕宝」；配置入口在 `src/core/nickname.ts`。
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%5E20.19%20%7C%7C%20%3E%3D22.12-3c873a)](package.json)
 [![Three.js](https://img.shields.io/badge/three.js-0.187-black)](https://threejs.org/)

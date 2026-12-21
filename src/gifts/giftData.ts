@@ -1,3 +1,5 @@
+import { NICKNAME } from '../core/nickname';
+
 export interface GiftContent {
   id: string;
   title: string;
@@ -13,7 +15,7 @@ export const GIFT_CONTENTS: readonly GiftContent[] = [
     id: 'wish-1',
     title: '第一份 · 星光心愿',
     message: '愿每一个夜晚，都有星光陪你入梦。',
-    note: '来自婕宝的极光粒子圣诞树',
+    note: `来自${NICKNAME}的极光粒子圣诞树`,
     color: '#ff7a8a',
     icon: 'star',
   },
@@ -28,7 +30,7 @@ export const GIFT_CONTENTS: readonly GiftContent[] = [
   {
     id: 'wish-3',
     title: '第三份 · 手作回忆',
-    message: '这棵粒子树，是送给婕宝的专属星空。',
+    message: `这棵粒子树，是送给${NICKNAME}的专属星空。`,
     note: '每一颗粒子，都是一点点心意',
     color: '#7fa8ff',
     icon: 'spark',

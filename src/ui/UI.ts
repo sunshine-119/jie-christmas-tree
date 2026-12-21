@@ -1,5 +1,6 @@
 import '@fontsource/playfair-display/700-italic.css';
 import './ui.css';
+import { NICKNAME_HTML } from '../core/nickname';
 import type { QualityTier } from '../core/types';
 import type { GestureLabel, HandFrame, HandObservation } from '../gesture/types';
 import type { GiftContent } from '../gifts/giftData';
@@ -96,7 +97,7 @@ class UiController implements UI {
     root.innerHTML = `
       <header class="brand">
         <span class="brand__mark">${ICONS.tree}</span>
-        <span class="brand__text"><strong>Aurora Tree</strong><em>婕宝的极光圣诞树</em></span>
+        <span class="brand__text"><strong>Aurora Tree</strong><em>${NICKNAME_HTML}的极光圣诞树</em></span>
         <span class="brand__meta">
           <span class="chip" data-testid="quality-chip">高画质</span>
           <span class="chip" data-testid="fps-chip">— FPS</span>
@@ -105,7 +106,7 @@ class UiController implements UI {
       </header>
 
       <div class="title-sub" data-testid="title-sub">
-        <p class="title-sub__cn">送给婕宝 · 用双手点亮圣诞</p>
+        <p class="title-sub__cn">送给${NICKNAME_HTML} · 用双手点亮圣诞</p>
         <p class="title-sub__en">Gesture · Controlled · Particle · Art</p>
       </div>
 
