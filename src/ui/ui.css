@@ -775,6 +775,8 @@
   transform: translateX(-50%);
   display: flex;
   gap: 6px;
+  max-width: calc(100% - 300px);
+  overflow-x: auto;
   padding: 6px;
   border-radius: 14px;
   background: rgba(8, 14, 36, 0.36);
@@ -790,6 +792,55 @@
   opacity: 0.5;
 }
 
+/* WebGL 标识暂不展示 */
+.chip--dim {
+  display: none;
+}
+
+/* 纯享模式：只留下场景与照片，按 Esc 或再次点击纯享按钮退出 */
+.ui.is-pure .brand,
+.ui.is-pure .title-sub,
+.ui.is-pure .preview,
+.ui.is-pure .panel,
+.ui.is-pure .hints,
+.ui.is-pure .meter,
+.ui.is-pure .skip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pure-exit {
+  position: absolute;
+  right: 22px;
+  bottom: 24px;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: rgba(12, 22, 48, 0.72);
+  border: 1px solid rgba(170, 214, 255, 0.28);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: rgba(234, 242, 255, 0.92);
+  font: 600 12px/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.ui.is-pure .pure-exit {
+  display: flex;
+}
+
+.pure-exit svg {
+  width: 16px;
+  height: 16px;
+}
+
 .hint {
   display: flex;
   align-items: center;
@@ -799,6 +850,10 @@
   white-space: nowrap;
   font: 400 12px/1 var(--font-ui);
   color: rgba(234, 242, 255, 0.9);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 .hint b {
@@ -847,18 +902,26 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.24s ease, visibility 0.24s;
 }
 
 .ui .gift-layer.is-visible {
-  opacity: 1;
-  visibility: visible;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.gift-layer__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+  pointer-events: auto;
 }
 
 .gift-card {
   position: relative;
-  width: min(380px, 84vw);
-  padding: 28px 26px 24px;
+  z-index: 1;
+  width: min(430px, 88vw);
+  padding: 46px 26px 24px;
   text-align: center;
   border-radius: 22px;
   background: linear-gradient(160deg, rgba(18, 32, 66, 0.94), rgba(8, 14, 36, 0.92));
@@ -889,6 +952,20 @@
 .gift-card__close svg {
   width: 14px;
   height: 14px;
+}
+
+.gift-card__image {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+}
+
+.gift-card__image[hidden] {
+  display: none;
 }
 
 .gift-card__icon {
@@ -1172,17 +1249,19 @@
 
 /* ---------- 轻提示 ---------- */
 
+/* 全局 message：统一放在左下角，不随预览 / 纯享状态变化 */
 .ui .toasts {
   position: absolute;
-  left: 50%;
-  top: calc(18% + 48px);
-  transform: translateX(-50%);
+  left: 22px;
+  bottom: 26px;
+  top: auto;
+  transform: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   pointer-events: none;
-  z-index: 40;
+  z-index: 70;
 }
 
 .toast {
@@ -1419,7 +1498,8 @@
   }
 
   .ui .toasts {
-    top: 96px;
+    left: 12px;
+    bottom: 16px;
   }
 }
 

@@ -7,48 +7,67 @@ export interface GiftContent {
   note: string;
   color: string;
   icon: 'star' | 'gift' | 'heart' | 'spark' | 'moon';
+  /** 商品图片，来自 public/shopping */
+  image?: string;
 }
 
-/** 假装是礼物内容：后续接真实接口时替换这里即可，UI / 场景层不用改。 */
+/** 商品文件名即展示名称，图片放在 public/shopping 下。 */
+const shoppingImage = (name: string): string => `./shopping/${encodeURIComponent(name)}`;
+
+/** 5 份树下礼物 + 1 份树顶星终极礼物。 */
 export const GIFT_CONTENTS: readonly GiftContent[] = [
   {
-    id: 'wish-1',
-    title: '第一份 · 星光心愿',
-    message: '愿每一个夜晚，都有星光陪你入梦。',
-    note: `来自${NICKNAME}的极光粒子圣诞树`,
+    id: 'gift-chocolate',
+    title: '比利时进口夹心巧克力',
+    message: '把甜意留到拆开的这一刻，愿每一天都有一点小小的幸福。',
+    note: `送给${NICKNAME} · 圣诞快乐`,
     color: '#ff7a8a',
-    icon: 'star',
+    icon: 'gift',
+    image: shoppingImage('比利时进口夹心巧克力.jpg'),
   },
   {
-    id: 'wish-2',
-    title: '第二份 · 温柔时刻',
-    message: '把今天的好心情，偷偷藏进这颗礼物里。',
-    note: '希望你拆开时，嘴角是上扬的',
+    id: 'gift-hat',
+    title: '搞怪加长圣诞老人帽子',
+    message: '戴上它，把今天过得像一场认真的庆祝。',
+    note: `送给${NICKNAME} · 圣诞快乐`,
     color: '#5fd0b7',
-    icon: 'heart',
-  },
-  {
-    id: 'wish-3',
-    title: '第三份 · 手作回忆',
-    message: `这棵粒子树，是送给${NICKNAME}的专属星空。`,
-    note: '每一颗粒子，都是一点点心意',
-    color: '#7fa8ff',
     icon: 'spark',
+    image: shoppingImage('搞怪加长圣诞老人帽子.jpg'),
   },
   {
-    id: 'wish-4',
-    title: '第四份 · 平安喜乐',
-    message: '新的一年，愿你被世界温柔以待。',
-    note: '不用急着长大，慢慢来就好',
+    id: 'gift-apple',
+    title: '圣诞老人苹果公仔',
+    message: '平安夜的苹果，和一份不会缺席的惦记。',
+    note: `送给${NICKNAME} · 平安喜乐`,
+    color: '#7fa8ff',
+    icon: 'heart',
+    image: shoppingImage('圣诞老人苹果公仔.jpg'),
+  },
+  {
+    id: 'gift-cookie',
+    title: '糖霜曲奇饼干小礼盒',
+    message: '把炉火、糖霜和圣诞的香气，都装进这个小盒子里。',
+    note: `送给${NICKNAME} · 甜一点`,
     color: '#d79bff',
     icon: 'moon',
+    image: shoppingImage('糖霜曲奇饼干小礼盒.jpg'),
   },
   {
-    id: 'wish-5',
+    id: 'gift-plush',
+    title: '一二布布圣诞限定毛绒公仔',
+    message: '让它替我陪你，度过每一个柔软的夜晚。',
+    note: `送给${NICKNAME} · 一直陪伴`,
+    color: '#ffd36b',
+    icon: 'gift',
+    image: shoppingImage('一二布布圣诞限定毛绒公仔.jpg'),
+  },
+  {
+    id: 'gift-bag',
     title: '终极礼物 · 树顶星',
-    message: '树顶星为你点亮，所有心愿都会慢慢实现。',
-    note: '这是最亮的一份，留给最珍贵的你',
+    message: 'Disney挎手提剑桥百搭小挎包，交给最珍贵的你；树顶星也会一直为你亮着。',
+    note: `送给${NICKNAME} · 所有心愿都会慢慢实现`,
     color: '#ffd36b',
     icon: 'star',
+    image: shoppingImage('Disney挎手提剑桥百搭小挎包.jpg'),
   },
 ];

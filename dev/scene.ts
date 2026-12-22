@@ -14,6 +14,7 @@ import { EnergyCore } from '../src/particles/EnergyCore';
 import { Gifts } from '../src/particles/Gifts';
 import { Ornaments } from '../src/particles/Ornaments';
 import { ParticleTree } from '../src/particles/ParticleTree';
+import { Snowman } from '../src/particles/Snowman';
 import { SpiralBuilder } from '../src/particles/SpiralBuilder';
 import { TreeStar } from '../src/particles/TreeStar';
 import { PhotoManager } from '../src/photos/PhotoManager';
@@ -34,17 +35,18 @@ const ornaments = new Ornaments(q);
 const gifts = new Gifts(h.camera, q);
 const core = new EnergyCore(q);
 const star = new TreeStar(q);
+const snowman = new Snowman(q);
 const rings = new GroundRings(q);
 const photos = new PhotoManager({ camera: h.camera });
 const text = new ParticleText(h.camera, q);
 
 const treeRoot = new Group();
 treeRoot.add(tree.object3D, spiral.object3D, ornaments.object3D, gifts.object3D);
-h.add(aurora.object3D, stars.object3D, mountains.object3D, ground.object3D, tree.reflection, treeRoot, rings.object3D, core.object3D, star.object3D, photos.object3D, snow.object3D, text.object3D);
+h.add(aurora.object3D, stars.object3D, mountains.object3D, ground.object3D, tree.reflection, treeRoot, rings.object3D, core.object3D, star.object3D, snowman.object3D, photos.object3D, snow.object3D, text.object3D);
 
-const modules = [aurora, stars, mountains, ground, snow, tree, spiral, ornaments, gifts, core, star, rings, photos, text];
+const modules = [aurora, stars, mountains, ground, snow, tree, spiral, ornaments, gifts, core, star, snowman, rings, photos, text];
 
-const director = new BuildDirector({ tree, spiral, star, ornaments, gifts, core, rings, text, photos });
+const director = new BuildDirector({ tree, spiral, star, snowman, ornaments, gifts, core, rings, text, photos });
 void text.build();
 void photos.loadDefaults();
 director.play();

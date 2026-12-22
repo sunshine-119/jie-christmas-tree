@@ -25,6 +25,7 @@ import { GIFT_CONTENTS } from '../gifts/giftData';
 import { Gifts } from '../particles/Gifts';
 import { Ornaments } from '../particles/Ornaments';
 import { ParticleTree } from '../particles/ParticleTree';
+import { Snowman } from '../particles/Snowman';
 import { SpiralBuilder } from '../particles/SpiralBuilder';
 import { TreeStar } from '../particles/TreeStar';
 import type { PhotoCard } from '../photos/PhotoCard';
@@ -134,6 +135,7 @@ export class App {
   private tree!: ParticleTree;
   private spiral!: SpiralBuilder;
   private star!: TreeStar;
+  private snowman!: Snowman;
   private ornaments!: Ornaments;
   private gifts!: Gifts;
   private core!: EnergyCore;
@@ -205,6 +207,9 @@ export class App {
     closeGift: () => this.closeGift(),
     swipePreview: (direction: number) => this.photos.focusStep(direction),
     nextGift: () => this.nextGift(),
+    demoHint: (action) => this.demoHint(action),
+    togglePureMode: () => this.togglePureMode(),
+    togglePhotos: () => this.togglePhotos(),
     skipIntro: () => this.director?.skip(),
   };
 
@@ -237,6 +242,7 @@ export class App {
     this.gifts = new Gifts(this.sm.camera, preset);
     this.core = new EnergyCore(preset);
     this.star = new TreeStar(preset);
+    this.snowman = new Snowman(preset);
     this.rings = new GroundRings(preset);
     // --- 前景层 ---
     this.photos = new PhotoManager({ camera: this.sm.camera, maxCards: 12 });
@@ -255,6 +261,7 @@ export class App {
       this.gifts,
       this.core,
       this.star,
+      this.snowman,
       this.rings,
       this.photos,
       this.text,
@@ -273,6 +280,7 @@ export class App {
       this.rings.object3D,
       this.core.object3D,
       this.star.object3D,
+      this.snowman.object3D,
       this.photos.object3D,
       this.snow.object3D,
       this.text.object3D,
@@ -307,6 +315,7 @@ export class App {
       tree: this.tree,
       spiral: this.spiral,
       star: this.star,
+      snowman: this.snowman,
       ornaments: this.ornaments,
       gifts: this.gifts,
       core: this.core,
@@ -333,6 +342,10 @@ export class App {
 
   dispose(): void {
     this.disposed = true;
+    if (this.demoOrbitTimer !== null) {
+      window.clearInterval(this.demoOrbitTimer);
+      this.demoOrbitTimer = null;
+    }
     this.loop.stop();
     void this.stopCamera();
     window.removeEventListener('resize', this.resize);
@@ -381,6 +394,17 @@ export class App {
 
     this.ornaments.setPresence(scattering * (1 - smoothstep(0.05, 0.6, this.tree.morph)));
     this.gifts.setPresence(scattering * (1 - smoothstep(0.05, 0.6, this.tree.morph)));
+    this.snowman.setMorph(this.tree.morph);
+
+    if (this.pureMode) {
+      // 纯享模式转动树本身而不是相机：相机固定，预览照片才不会跟着抖
+      this.treeRoot.rotation.y += dt * 0.18;
+      const now = performance.now();
+      if (now - this.purePhotoAt > 2200) {
+        this.purePhotoAt = now;
+        this.photos.focusStep(1);
+      }
+    }
 
     // 先更新相机，再更新模块：照片展示态要贴着当前帧的相机摆放，否则会差一帧而抖动
     this.sm.rig.update(dt);
@@ -513,6 +537,10 @@ export class App {
         }
         // 捏合 → 随机展示一张照片（参考项目 Timo8848 的做法：捏合即抓取，不必精确指到卡片）。
         // 张开手（pinchEnd）时取消展示——「捏住 = 看，松开 = 放回去」，跟真实抓取的动作一致。
+        if (!this.photosVisible || !this.photos.object3D.visible) {
+          this.ui.toast({ message: '照片已隐藏，请先点右下角眼睛图标显示照片', kind: 'info' });
+          break;
+        }
         if (!this.photos.focused) {
           const card = this.pickRandomPhoto();
           if (card) this.photos.focus(card);
@@ -542,6 +570,7 @@ export class App {
     const content = GIFT_CONTENTS[index % GIFT_CONTENTS.length];
     if (this.photos.focused) this.photos.unfocus();
     this.gifts.setOpen(index);
+    if (index === GIFT_CONTENTS.length - 1) this.star.pulse(1);
     this.ui.showGift(content);
   }
 
@@ -554,6 +583,97 @@ export class App {
   private nextGift(): void {
     const current = this.gifts.opened ?? -1;
     this.openGift((current + 1) % GIFT_CONTENTS.length);
+  }
+
+  /** 底部指引的点击把对应手势效果直接演一遍，移动端同样可用。 */
+  private demoHint(action: string): void {
+    if (this.director.isPlaying) this.director.skip();
+    switch (action) {
+      case 'tree':
+        this.setMorph('tree');
+        this.ui.toast('握拳聚合');
+        break;
+      case 'galaxy':
+        this.setMorph('galaxy');
+        this.ui.toast('张开散成星河');
+        break;
+      case 'photo': {
+        const card = this.pickRandomPhoto();
+        if (card) this.photos.focus(card);
+        this.ui.toast('捏合展示照片');
+        break;
+      }
+      case 'zoom': {
+        // 双手拉开 / 靠近：演示一次放大再回到原大小
+        const zoomIn = (): void => {
+          if (this.photos.focused) this.photos.applyZoom(1.35);
+          else this.sm.rig.zoom(1.35);
+        };
+        const zoomOut = (): void => {
+          if (this.photos.focused) this.photos.applyZoom(1 / 1.35);
+          else this.sm.rig.zoom(1 / 1.35);
+        };
+        zoomIn();
+        window.setTimeout(zoomOut, 900);
+        this.ui.toast('双手拉开 / 靠近：缩放场景');
+        break;
+      }
+      case 'orbit': {
+        // 移动手掌：用连续的小角度推进，避免 setOrbitVelocity 被手势输出立刻清零
+        if (this.demoOrbitTimer !== null) window.clearInterval(this.demoOrbitTimer);
+        let elapsedMs = 0;
+        let direction = 1;
+        this.demoOrbitTimer = window.setInterval(() => {
+          elapsedMs += 50;
+          if (elapsedMs > 1500) direction = -1;
+          this.sm.rig.orbit(0.04 * direction, 0);
+          if (elapsedMs >= 3000) {
+            if (this.demoOrbitTimer !== null) window.clearInterval(this.demoOrbitTimer);
+            this.demoOrbitTimer = null;
+          }
+        }, 50);
+        this.ui.toast('移动手掌：旋转场景');
+        break;
+      }
+      case 'burst':
+        this.requestBurst(0, 0);
+        this.ui.toast('快速挥手能量爆发');
+        break;
+      case 'gift':
+        this.openGift(0);
+        break;
+      case 'star':
+        this.openGift(GIFT_CONTENTS.length - 1);
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** 隐藏 / 显示照片：不改变数据，只切换场景可见性。 */
+  private togglePhotos(): void {
+    this.photosVisible = !this.photosVisible;
+    this.photos.setVisible(this.photosVisible);
+    this.ui.toast(this.photosVisible ? '已显示照片' : '已隐藏照片');
+  }
+
+  /** 纯享模式：隐藏 UI、自动旋转、循环预览照片并播放音乐。 */
+  private togglePureMode(): void {
+    this.pureMode = !this.pureMode;
+    this.ui.setPureMode(this.pureMode);
+    if (this.pureMode) {
+      if (this.director.isPlaying) this.director.skip();
+      if (!this.music.playing) void this.toggleMusic();
+      this.purePhotoAt = performance.now();
+      if (!this.photos.focused) {
+        const card = this.pickRandomPhoto();
+        if (card) this.photos.focus(card);
+      }
+      this.ui.toast('已进入纯享模式，再次点击右下角按钮退出');
+    } else {
+      this.sm.rig.setOrbitVelocity(0, 0, false);
+      this.ui.toast('已退出纯享模式');
+    }
   }
 
   /** 随机挑一张当前可见（未被树完全挡住）的照片，用于捏合展示 */
@@ -584,6 +704,7 @@ export class App {
     direction.normalize();
 
     this.tree.burst(direction);
+    this.snowman.burst(direction);
     this.core.burst(direction);
   }
 
@@ -696,6 +817,10 @@ export class App {
   private swipeOrigin: { x: number; y: number } | null = null;
   private swipedPreview = false;
   private suppressNextTap = false;
+  private pureMode = false;
+  private purePhotoAt = 0;
+  private photosVisible = true;
+  private demoOrbitTimer: number | null = null;
 
   private onFocusChanged(focused: boolean): void {
     if (!focused) this.sm.setFocusDistance(null);
@@ -1060,7 +1185,8 @@ export class App {
         this.screenshot();
         break;
       case 'Escape':
-        if (this.photos.focused) this.photos.unfocus();
+        if (this.pureMode) this.togglePureMode();
+        else if (this.photos.focused) this.photos.unfocus();
         break;
       default:
         break;

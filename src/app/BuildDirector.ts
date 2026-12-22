@@ -3,6 +3,7 @@ import type { EnergyCore } from '../particles/EnergyCore';
 import type { Gifts } from '../particles/Gifts';
 import type { Ornaments } from '../particles/Ornaments';
 import type { ParticleTree } from '../particles/ParticleTree';
+import type { Snowman } from '../particles/Snowman';
 import type { SpiralBuilder } from '../particles/SpiralBuilder';
 import type { TreeStar } from '../particles/TreeStar';
 import { BUILD_TIMELINE } from '../particles/treeShape';
@@ -14,6 +15,7 @@ export interface BuildDirectorDeps {
   tree: ParticleTree;
   spiral: SpiralBuilder;
   star: TreeStar;
+  snowman: Snowman;
   ornaments: Ornaments;
   gifts: Gifts;
   core: EnergyCore;
@@ -62,13 +64,14 @@ export class BuildDirector {
 
   /** 从头播放片头：先把所有模块复位到未构建状态 */
   play(): void {
-    const { tree, spiral, star, ornaments, gifts, core, rings, text, photos } = this.deps;
+    const { tree, spiral, star, snowman, ornaments, gifts, core, rings, text, photos } = this.deps;
     photos.unfocus();
     photos.release();
     photos.object3D.visible = false;
     tree.setBuild(0);
     spiral.setBuild(0);
     star.setIgnite(0);
+    snowman.setReveal(0);
     ornaments.setReveal(0);
     gifts.setReveal(0);
     rings.setReveal(0);
@@ -86,10 +89,11 @@ export class BuildDirector {
   skip(): void {
     if (!this.playing) return;
     this.playing = false;
-    const { tree, spiral, star, ornaments, gifts, core, rings, text } = this.deps;
+    const { tree, spiral, star, snowman, ornaments, gifts, core, rings, text } = this.deps;
     tree.setBuild(1);
     spiral.setBuild(1);
     star.setIgnite(1);
+    snowman.setReveal(1);
     ornaments.setReveal(1);
     gifts.setReveal(1);
     rings.setReveal(1);
@@ -127,7 +131,7 @@ export class BuildDirector {
   }
 
   private apply(t: number): void {
-    const { tree, spiral, star, ornaments, gifts, core, rings, text } = this.deps;
+    const { tree, spiral, star, snowman, ornaments, gifts, core, rings, text } = this.deps;
     const { build, text: textDuration, settle } = BuildDirector.DURATION;
     const tl = BUILD_TIMELINE;
 
@@ -139,6 +143,7 @@ export class BuildDirector {
     // 中心星：在螺旋开始前出现并把轨迹射向树底
     core.setGenesis(easeOutCubic(range(p, tl.genesis[0], tl.streak[1])));
     star.setIgnite(easeOutCubic(range(p, tl.starIgnite[0], tl.starIgnite[1])));
+    snowman.setReveal(range(p, tl.genesis[0], tl.ornaments[1]));
     ornaments.setReveal(range(p, tl.ornaments[0], tl.ornaments[1]));
     gifts.setReveal(range(p, tl.ornaments[0], Math.min(1, tl.ornaments[1] + 0.08)));
     rings.setReveal(easeOutCubic(range(p, tl.rings[0], tl.rings[1])));

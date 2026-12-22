@@ -48,9 +48,13 @@ const FRAGMENT = /* glsl */ `
     // 终极礼物：更亮的核心与光芒，五角星轮廓依然清晰
     vec3 c = uColor * (body * 0.45 + core * 0.85 + halo) + vec3(1.0, 0.96, 0.86) * rays * 0.38 * shimmer;
     c *= 1.0 + uFlash * 1.6;
-    float alpha = (body * 0.72 + core * 0.55 + halo + rays * 0.45) * uIgnite;
+    float alpha = body * 0.72 + core * 0.55 + halo + rays * 0.45;
+    // 未点燃时星体与帽子都完全透明，避免加载阶段出现黑色帽影
+    c *= uIgnite;
+    alpha *= uIgnite;
 
     // 圣诞帽：弯曲帽身 + 蓬松帽檐/绒球，轻微摆动避免贴片感
+    float hatReveal = smoothstep(0.22, 0.9, uIgnite);
     float sway = 0.022 * sin(uTime * 1.1);
     vec2 hq = q - vec2(sway, 0.0);
     float t = clamp((hq.y - 0.28) / 0.34, 0.0, 1.0);
@@ -69,9 +73,10 @@ const FRAGMENT = /* glsl */ `
     float pomAngle = atan(pomQ.y, pomQ.x);
     float pomRadius = 0.072 + 0.012 * sin(pomAngle * 7.0 + uTime * 0.7);
     float pom = 1.0 - smoothstep(pomRadius - 0.012, pomRadius + 0.012, length(pomQ));
-    float hatMask = max(cone, max(brim, pom));
-    c *= 1.0 - hatMask * 0.95;
-    alpha *= 1.0 - hatMask * 0.95;
+    float hatMask = max(cone, max(brim, pom)) * hatReveal;
+    // 不要把星体光完全扣掉，否则帽子区域会发黑；保留一部分暖光让帽子自然融进星光
+    c *= 1.0 - hatMask * 0.55;
+    alpha *= 1.0 - hatMask * 0.55;
     // 红色渐变 + 轻微褶皱阴影，让帽子有布料的体积感
     float shade = 0.72 + 0.28 * smoothstep(-0.22, 0.26, hq.x);
     float fold = 1.0 - 0.18 * exp(-pow((hq.x - leftEdge - 0.06) * 9.0, 2.0)) * cone;

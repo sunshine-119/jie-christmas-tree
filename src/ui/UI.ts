@@ -30,14 +30,14 @@ const QUALITY_CYCLE: Array<'auto' | QualityTier> = ['auto', 'high', 'medium', 'l
 const GUIDE_KEY = 'aurora.guideSeen';
 
 const HINTS = [
-  { icon: ICONS.fist, name: '握拳', effect: '聚合成圣诞树' },
-  { icon: ICONS.palm, name: '张开', effect: '散成星河' },
-  { icon: ICONS.pinch, name: '捏合', effect: '展示照片' },
-  { icon: ICONS.pinchZoom, name: '双手拉开 / 靠近', effect: '放大 / 缩小' },
-  { icon: ICONS.orbit, name: '移动手掌', effect: '旋转场景' },
-  { icon: ICONS.wave, name: '快速挥手', effect: '能量爆发' },
-  { icon: ICONS.gift, name: '礼物', effect: '点按拆开，查看祝福' },
-  { icon: ICONS.star, name: '树顶星', effect: '终极礼物' },
+  { action: 'tree', icon: ICONS.fist, name: '握拳', effect: '聚合成圣诞树' },
+  { action: 'galaxy', icon: ICONS.palm, name: '张开', effect: '散成星河' },
+  { action: 'photo', icon: ICONS.pinch, name: '捏合', effect: '展示照片' },
+  { action: 'zoom', icon: ICONS.pinchZoom, name: '双手拉开 / 靠近', effect: '放大 / 缩小' },
+  { action: 'orbit', icon: ICONS.orbit, name: '移动手掌', effect: '旋转场景' },
+  { action: 'burst', icon: ICONS.wave, name: '快速挥手', effect: '能量爆发' },
+  { action: 'gift', icon: ICONS.gift, name: '礼物', effect: '点按拆开，查看祝福' },
+  { action: 'star', icon: ICONS.star, name: '树顶星', effect: '终极礼物' },
 ];
 
 const INITIAL_STATE: UiState = {
@@ -122,9 +122,10 @@ class UiController implements UI {
           <button class="tool" type="button" data-testid="btn-morph-galaxy" data-tip="散成星河（G）"></button>
           <button class="tool" type="button" data-testid="btn-burst" data-tip="能量爆发（B）"></button>
           <button class="tool" type="button" data-testid="btn-music" data-tip="背景音乐（M）" aria-pressed="false"></button>
+          <button class="tool" type="button" data-testid="btn-pure" data-tip="纯享模式" aria-pressed="false">${ICONS.spark}</button>
           <button class="tool" type="button" data-testid="btn-screenshot" data-tip="保存画面截图（S）"></button>
           <button class="tool" type="button" data-testid="btn-quality" data-tip="画质：自动"></button>
-          <button class="tool" type="button" data-testid="btn-guide" data-tip="手势说明" aria-label="手势说明">${ICONS.help}</button>
+          <button class="tool" type="button" data-testid="btn-toggle-photos" data-tip="隐藏 / 显示照片" aria-pressed="true">${ICONS.eye}</button>
         </div>
       </nav>
 
@@ -140,11 +141,14 @@ class UiController implements UI {
       <div class="hints" aria-label="手势提示">
         ${HINTS.map(
           (hint) => `
-          <div class="hint">
+          <button class="hint" type="button" data-hint-action="${hint.action}" data-interactive>
             <span class="hint__icon">${hint.icon}</span>
             <b>${hint.name}</b><span>${hint.effect}</span>
-          </div>`,
+          </button>`,
         ).join('')}
+        <button class="hint hint--guide" type="button" data-testid="btn-guide" aria-label="手势说明" data-interactive>
+          <span class="hint__icon">${ICONS.help}</span><b>说明</b>
+        </button>
       </div>
 
       <div class="focus-layer" data-testid="focus-layer">
@@ -154,8 +158,10 @@ class UiController implements UI {
       </div>
 
       <div class="gift-layer" data-testid="gift-layer" aria-live="polite">
+        <div class="gift-layer__scrim" data-testid="gift-scrim" data-interactive></div>
         <div class="gift-card glass" data-interactive>
           <button class="gift-card__close" type="button" data-testid="btn-gift-close" aria-label="收起礼物">${ICONS.close}</button>
+          <img class="gift-card__image" data-testid="gift-image" alt="" />
           <div class="gift-card__icon" data-testid="gift-icon"></div>
           <h2 class="gift-card__title" data-testid="gift-title"></h2>
           <p class="gift-card__message" data-testid="gift-message"></p>
@@ -165,6 +171,7 @@ class UiController implements UI {
       </div>
 
       <div class="toasts" data-testid="toast-region" aria-live="polite"></div>
+      <button class="pure-exit" type="button" data-testid="btn-pure-exit" aria-label="退出纯享模式">${ICONS.close}<span>退出纯享</span></button>
     `;
 
     const pick = <T extends HTMLElement>(selector: string): T => root.querySelector(selector) as T;
@@ -177,6 +184,10 @@ class UiController implements UI {
     this.meterDot = pick('.meter__dot');
     this.gestureLabel = pick('[data-testid="gesture-label"]');
     this.hints = pick('.hints');
+    this.hints.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-hint-action]');
+      if (button) actions.demoHint(button.dataset.hintAction ?? '');
+    });
     this.focusLayer = pick('[data-testid="focus-layer"]');
     this.giftLayer = pick('[data-testid="gift-layer"]');
     this.qualityButton = pick('[data-testid="btn-quality"]');
@@ -218,6 +229,8 @@ class UiController implements UI {
       if (performance.now() - scrubStart.time < 400 && Math.hypot(dx, dy) < 12) actions.closeFocus();
     });
     pick('[data-testid="btn-gift-close"]').addEventListener('click', () => actions.closeGift());
+    pick('[data-testid="gift-scrim"]').addEventListener('click', () => actions.closeGift());
+    pick('[data-testid="btn-pure-exit"]').addEventListener('click', () => actions.togglePureMode());
     pick('[data-testid="btn-gift-next"]').addEventListener('click', () => actions.nextGift());
     window.addEventListener('keydown', this.onKeyDown);
 
@@ -261,7 +274,15 @@ class UiController implements UI {
     button('btn-burst').addEventListener('click', () => this.actions.burst());
     button('btn-replay').addEventListener('click', () => this.actions.replayBuild());
     button('btn-music').addEventListener('click', () => void this.actions.toggleMusic());
+    button('btn-pure').addEventListener('click', () => this.actions.togglePureMode());
     button('btn-screenshot').addEventListener('click', () => this.actions.screenshot());
+    button('btn-toggle-photos').addEventListener('click', () => {
+      const toggle = button('btn-toggle-photos');
+      const visible = toggle.getAttribute('aria-pressed') !== 'true';
+      toggle.setAttribute('aria-pressed', String(visible));
+      toggle.innerHTML = visible ? ICONS.eye : ICONS.eyeOff;
+      this.actions.togglePhotos();
+    });
     button('btn-quality').addEventListener('click', () => {
       const index = QUALITY_CYCLE.indexOf(this.state.qualityMode);
       this.actions.setQuality(QUALITY_CYCLE[(index + 1) % QUALITY_CYCLE.length]);
@@ -355,6 +376,15 @@ class UiController implements UI {
     this.preview.setDevices(devices, currentLabel);
   }
 
+  setPureMode(active: boolean): void {
+    this.root.classList.toggle('is-pure', active);
+    const pure = this.root.querySelector('[data-testid="btn-pure"]') as HTMLButtonElement | null;
+    if (pure) {
+      pure.setAttribute('aria-pressed', String(active));
+      pure.classList.toggle('is-on', active);
+    }
+  }
+
   showGift(content: GiftContent | null): void {
     if (!content) {
       this.giftLayer.classList.remove('is-visible');
@@ -364,6 +394,16 @@ class UiController implements UI {
       (this.giftLayer.querySelector(selector) as HTMLElement).textContent = value;
     };
     (this.giftLayer.querySelector('.gift-card__icon') as HTMLElement).innerHTML = GIFT_ICONS[content.icon];
+    const image = this.giftLayer.querySelector('.gift-card__image') as HTMLImageElement;
+    if (content.image) {
+      image.src = content.image;
+      image.alt = content.title;
+      image.hidden = false;
+    } else {
+      image.removeAttribute('src');
+      image.alt = '';
+      image.hidden = true;
+    }
     text('.gift-card__title', content.title);
     text('.gift-card__message', content.message);
     text('.gift-card__note', content.note);

@@ -212,11 +212,22 @@ export class Gifts implements SceneModule {
         size: def.size,
         baseY: group.position.y,
         baseRotation: group.rotation.y,
-        order: index / DEFS.length,
+        order: index / 6,
         openTarget: 0,
         open: 0,
       });
     });
+
+    // 第 6 份礼物：树顶星。用不可见球体做拾取，视觉仍由 TreeStar 负责。
+    const starGeometry = new SphereGeometry(0.9, 16, 12);
+    const starMaterial = new MeshBasicMaterial({ visible: false });
+    this.geometries.push(starGeometry);
+    this.materials.push(starMaterial);
+    const starHit = new Mesh(starGeometry, starMaterial);
+    starHit.position.set(0, TREE.starY, 0);
+    starHit.userData.giftIndex = 5;
+    this.pickables.push(starHit);
+    this.object3D.add(starHit);
   }
 
   /** 屏幕 NDC 坐标拾取礼物，返回索引；未命中返回 null。 */

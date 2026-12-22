@@ -42,7 +42,7 @@ const GLOW_VERTEX = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     float s = max(aReveal, 0.0001);
     gl_PointSize = clamp(aScale * 5.2 * s * uViewScale / -mv.z, 0.0, 120.0);
-    vColor = aColor * (0.9 + uFlash * 1.6);
+    vColor = aColor * (0.9 + uFlash * 0.65);
     vAlpha = 0.5 * s;
     gl_Position = projectionMatrix * mv;
   }
@@ -206,7 +206,7 @@ export class Ornaments implements SceneModule, RevealDriven {
   update(dt: number): void {
     this.flash *= Math.exp(-4.5 * dt);
     this.presence += (this.presenceTarget - this.presence) * (1 - Math.exp(-11 * dt));
-    for (const material of this.materials) material.emissiveIntensity = 0.7 * (1 + this.flash * 2.2);
+    for (const material of this.materials) material.emissiveIntensity = 0.55 * (1 + this.flash * 0.8);
     this.glowUniforms.uFlash.value = this.flash;
     this.glowUniforms.uViewScale.value = getViewScale();
 

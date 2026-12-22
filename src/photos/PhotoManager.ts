@@ -2,12 +2,16 @@ import { Euler, Group, Matrix4, Quaternion, Raycaster, Texture, Vector2, Vector3
 import type * as THREE from 'three';
 import { TAU, clamp, clamp01, easeInCubic, easeInOutCubic, easeOutCubic, mulberry32, randomUnitVector, type Rng } from '../core/math';
 import { PHOTO_LAYER } from '../core/layers';
+import { NICKNAME } from '../core/nickname';
 import type { SceneModule } from '../core/types';
 import { TREE, TREE_CENTER, envelopeRadius } from '../particles/treeShape';
 import { DEFAULT_ARTWORKS, renderArtwork } from './defaultArtwork';
 import { CARD_SIZE, PhotoCard, createPose, type Ease, type PhotoOrbit, type Pose } from './PhotoCard';
 import { createPolaroidTexture, ensureCaptionFont } from './polaroidTexture';
 import type { PhotoContext, PhotoEvent, PhotoState } from './types';
+
+/** 右下角日期位置加上昵称署名。 */
+const signatureDate = (date: string): string => (date ? `${date} · ${NICKNAME}` : `For ${NICKNAME}`);
 
 /**
  * 拍立得照片管理器：卡片绕着圣诞树缓慢公转，可以被捏住拖动、放大进入展示，
@@ -156,6 +160,8 @@ export class PhotoManager implements SceneModule {
   private revealRequested = false;
   private serial = 0;
   private revealCount = 0;
+  private visibility = 1;
+  private visibilityTarget = 1;
   private focusCard: PhotoCard | null = null;
   private grabCard: PhotoCard | null = null;
   /** 抓取瞬间卡片沿视轴的深度 */
@@ -215,6 +221,12 @@ export class PhotoManager implements SceneModule {
   }
 
   /** 有卡片被展示或被捏住：双手缩放应该作用在卡片上，而不是整个场景 */
+  /** 平滑隐藏 / 显示所有照片，只影响视觉，不改动数据。 */
+  setVisible(visible: boolean): void {
+    this.visibilityTarget = visible ? 1 : 0;
+    if (visible) this.object3D.visible = true;
+  }
+
   hasSelection(): boolean {
     return this.focusCard !== null || this.grabCard !== null;
   }
@@ -237,7 +249,7 @@ export class PhotoManager implements SceneModule {
     const fronts: Texture[] = [];
     for (let i = 0; i < DEFAULT_ARTWORKS.length; i++) {
       const art = DEFAULT_ARTWORKS[i];
-      fronts.push(createPolaroidTexture(renderArtwork(art), { caption: art.caption, date: art.date, seed: 0x5eed + i * 97 }));
+      fronts.push(createPolaroidTexture(renderArtwork(art), { caption: art.caption, date: signatureDate(art.date), seed: 0x5eed + i * 97 }));
       // 每张之间让出一次主线程：合成贴图加颗粒要几十毫秒，连着做会卡住正在播放的片头
       await yieldToMain();
       if (this.disposed) {
@@ -293,7 +305,7 @@ export class PhotoManager implements SceneModule {
   addImage(image: CanvasImageSource, caption: string, date = ''): PhotoCard {
     this.ensureCapacity();
     const index = this.serial++;
-    const texture = createPolaroidTexture(image, { caption, date, seed: 0x9e37 + index * 131 });
+    const texture = createPolaroidTexture(image, { caption, date: signatureDate(date), seed: 0x9e37 + index * 131 });
     const card = new PhotoCard({ id: `upload-${index}`, label: caption, source: 'upload', front: texture }, this.assignOrbit(index), this.camera);
     this.mount(card);
     this.launch(card, 0, DURATION.launch, this.rng);
@@ -316,7 +328,7 @@ export class PhotoManager implements SceneModule {
       prepared.push({
         texture: createPolaroidTexture(entry.image, {
           caption: entry.caption,
-          date: entry.date ?? '',
+          date: signatureDate(entry.date ?? ''),
           seed: 0x9e37 + index * 131,
         }),
         caption: entry.caption,
@@ -336,8 +348,11 @@ export class PhotoManager implements SceneModule {
       this.mount(card);
       cards.push(card);
     }
-    const rng = this.rng;
-    cards.forEach((card, i) => this.launch(card, i * 0.06, DURATION.reveal, rng));
+    // 片头尚未结束时不抢跑：卡片保持 hidden，等 BuildDirector.revealPhotos 再统一飞出
+    if (this.revealRequested) {
+      const rng = this.rng;
+      cards.forEach((card, i) => this.launch(card, i * 0.06, DURATION.reveal, rng));
+    }
     if (cards.length > 0) this.emit('cardsChanged', cards[cards.length - 1]);
     return cards;
   }
@@ -594,6 +609,9 @@ export class PhotoManager implements SceneModule {
   update(dt: number, elapsed: number): void {
     const step = clamp(dt, 0, 0.05);
     this.clock = elapsed;
+    this.visibility += (this.visibilityTarget - this.visibility) * (1 - Math.exp(-10 * step));
+    if (this.visibility < 0.01 && this.visibilityTarget === 0) this.object3D.visible = false;
+    else this.object3D.visible = true;
 
     // object3D 可能被挂在带变换的父节点下：先把「世界 → 它的局部空间」的换算准备好
     this.object3D.updateWorldMatrix(true, false);
@@ -704,6 +722,8 @@ export class PhotoManager implements SceneModule {
       default:
         this.restPose(card, out);
     }
+    // 整组显隐动画：所有卡片一起缩放淡出 / 放大回场
+    out.scale *= this.visibility;
     return out;
   }
 

@@ -27,6 +27,9 @@ export interface UiActions {
   closeGift(): void;
   swipePreview(direction: number): void;
   nextGift(): void;
+  demoHint(action: string): void;
+  togglePureMode(): void;
+  togglePhotos(): void;
   skipIntro(): void;
 }
 
@@ -77,6 +80,7 @@ export interface UI {
   toast(input: UiToastInput | string): void;
   /** 展示礼物内容；传 null 关闭 */
   showGift(content: GiftContent | null): void;
+  setPureMode(active: boolean): void;
   /** 是否绘制手部骨骼与关键点 */
   readonly skeletonVisible: boolean;
   dispose(): void;
