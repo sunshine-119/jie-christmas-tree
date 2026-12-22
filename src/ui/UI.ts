@@ -54,6 +54,7 @@ const INITIAL_STATE: UiState = {
   qualityMode: 'auto',
   musicOn: false,
   focused: false,
+  photosVisible: true,
   delegate: null,
   inferenceFps: 0,
   trackerThreaded: false,
@@ -83,6 +84,7 @@ class UiController implements UI {
   private focusLayerShownAt = 0;
   private readonly qualityButton: HTMLButtonElement;
   private readonly musicButton: HTMLButtonElement;
+  private readonly photosButton: HTMLButtonElement;
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' && this.guide.visible) this.closeGuide();
@@ -192,6 +194,7 @@ class UiController implements UI {
     this.giftLayer = pick('[data-testid="gift-layer"]');
     this.qualityButton = pick('[data-testid="btn-quality"]');
     this.musicButton = pick('[data-testid="btn-music"]');
+    this.photosButton = pick('[data-testid="btn-toggle-photos"]');
 
     const panel = pick<HTMLElement>('.panel');
     const panelToggle = pick<HTMLButtonElement>('[data-testid="btn-panel-toggle"]');
@@ -276,13 +279,7 @@ class UiController implements UI {
     button('btn-music').addEventListener('click', () => void this.actions.toggleMusic());
     button('btn-pure').addEventListener('click', () => this.actions.togglePureMode());
     button('btn-screenshot').addEventListener('click', () => this.actions.screenshot());
-    button('btn-toggle-photos').addEventListener('click', () => {
-      const toggle = button('btn-toggle-photos');
-      const visible = toggle.getAttribute('aria-pressed') !== 'true';
-      toggle.setAttribute('aria-pressed', String(visible));
-      toggle.innerHTML = visible ? ICONS.eye : ICONS.eyeOff;
-      this.actions.togglePhotos();
-    });
+    button('btn-toggle-photos').addEventListener('click', () => this.actions.togglePhotos());
     button('btn-quality').addEventListener('click', () => {
       const index = QUALITY_CYCLE.indexOf(this.state.qualityMode);
       this.actions.setQuality(QUALITY_CYCLE[(index + 1) % QUALITY_CYCLE.length]);
@@ -346,6 +343,11 @@ class UiController implements UI {
       this.root.classList.toggle('is-focused', next.focused);
       // 用户已经在端详照片了（比如开着摄像头时直接用手势聚焦）：操作引导不该再盖在照片上
       if (next.focused && this.guide.visible) this.closeGuide();
+    }
+    if (changed('photosVisible')) {
+      this.photosButton.setAttribute('aria-pressed', String(next.photosVisible));
+      this.photosButton.setAttribute('aria-label', next.photosVisible ? '隐藏照片' : '显示照片');
+      this.photosButton.innerHTML = next.photosVisible ? ICONS.eye : ICONS.eyeOff;
     }
     if (changed('intro')) {
       const done = next.intro === 'done';

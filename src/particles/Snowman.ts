@@ -10,6 +10,8 @@ interface SnowCloud {
   target: Float32Array;
   scatter: Float32Array;
   order: Float32Array;
+  /** 构建起点（粒子所属父节点局部坐标下的雪人中心） */
+  origin: [number, number, number];
 }
 
 const SNOW = new Color(0x9fc9e8);
@@ -21,6 +23,8 @@ const NOSE = new Color(0xf08a35);
 const COAL = new Color(0x101b30);
 
 const SNOWMAN_CENTER: [number, number, number] = [0, 1.45, 0];
+/** 构建排序用的最大半径：离中心越远的粒子越晚被点亮 */
+const BUILD_RADIUS = 2.1;
 
 /** 树右侧的粒子雪人：帽 / 围巾 / 鼻子 / 胳膊齐全，右臂持续摆动。 */
 export class Snowman implements SceneModule {
@@ -108,6 +112,7 @@ export class Snowman implements SceneModule {
     offset: [number, number, number],
     parent: Group = this.object3D,
     transform?: (point: [number, number, number]) => void,
+    orderOffset: [number, number, number] = [0, 0, 0],
   ): void {
     const factor = { low: 0.75, medium: 0.9, high: 1 }[this.qualityTier()] ?? 1;
     const total = Math.max(40, Math.floor(count * factor));
@@ -116,6 +121,12 @@ export class Snowman implements SceneModule {
     const scatter = new Float32Array(total * 3);
     const colors = new Float32Array(total * 3);
     const order = new Float32Array(total);
+    // 手臂挂在独立的 Group 上，中心点要换算到它的局部坐标
+    const origin: [number, number, number] = [
+      SNOWMAN_CENTER[0] - orderOffset[0],
+      SNOWMAN_CENTER[1] - orderOffset[1],
+      SNOWMAN_CENTER[2] - orderOffset[2],
+    ];
     const rng = seededRandom(count);
     const point: [number, number, number] = [0, 0, 0];
     for (let i = 0; i < total; i++) {
@@ -127,7 +138,11 @@ export class Snowman implements SceneModule {
       colors[i * 3] = color.r;
       colors[i * 3 + 1] = color.g;
       colors[i * 3 + 2] = color.b;
-      order[i] = clamp01((target[i * 3 + 1] / 3.1) * 0.82 + (rng() - 0.5) * 0.18);
+      // 开场从胸口向四周铺开：离中心越近越先点亮，并保留少量抖动避免同心圆痕迹
+      const dx = target[i * 3] + orderOffset[0] - SNOWMAN_CENTER[0];
+      const dy = target[i * 3 + 1] + orderOffset[1] - SNOWMAN_CENTER[1];
+      const dz = target[i * 3 + 2] + orderOffset[2] - SNOWMAN_CENTER[2];
+      order[i] = clamp01((Math.hypot(dx, dy, dz) / BUILD_RADIUS) * 0.82 + (rng() - 0.5) * 0.16);
       const sx = rng() * 2 - 1;
       const sy = rng() * 2 - 1;
       const sz = rng() * 2 - 1;
@@ -152,7 +167,7 @@ export class Snowman implements SceneModule {
     const points = new Points(geometry, material);
     points.frustumCulled = false;
     parent.add(points);
-    this.clouds.push({ geometry, target, scatter, order });
+    this.clouds.push({ geometry, target, scatter, order, origin });
     this.geometries.push(geometry);
     this.materials.push(material);
   }
@@ -174,8 +189,18 @@ export class Snowman implements SceneModule {
       260,
       [0, 0, 0],
       parent,
+      undefined,
+      [side * 0.5, 1.3, 0],
     );
-    this.addCloud((out, rng) => sphereSurface(out, rng, 0.1), SNOW, 120, [side * 0.92, 0.26, 0], parent);
+    this.addCloud(
+      (out, rng) => sphereSurface(out, rng, 0.1),
+      SNOW,
+      120,
+      [side * 0.92, 0.26, 0],
+      parent,
+      undefined,
+      [side * 0.5, 1.3, 0],
+    );
   }
 
   setReveal(value: number): void {
@@ -209,9 +234,10 @@ export class Snowman implements SceneModule {
       for (let i = 0; i < cloud.order.length; i++) {
         // 与树体 shader 相同的「彗星扫过」节奏：0.1 的短窗口内完成点亮
         const built = easeOutCubic(clamp01((this.build - cloud.order[i]) / 0.1));
-        const bx = cloud.target[i * 3] * built;
-        const by = cloud.target[i * 3 + 1] * built;
-        const bz = cloud.target[i * 3 + 2] * built;
+        // 从雪人中心向外延伸，而不是从地面整体缩放出现
+        const bx = cloud.origin[0] + (cloud.target[i * 3] - cloud.origin[0]) * built;
+        const by = cloud.origin[1] + (cloud.target[i * 3 + 1] - cloud.origin[1]) * built;
+        const bz = cloud.origin[2] + (cloud.target[i * 3 + 2] - cloud.origin[2]) * built;
 
         let px = bx;
         let py = by;

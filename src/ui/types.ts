@@ -49,6 +49,8 @@ export interface UiState {
   qualityMode: 'auto' | QualityTier;
   musicOn: boolean;
   focused: boolean;
+  /** 照片整组是否显示（右下角眼睛按钮的状态） */
+  photosVisible: boolean;
   delegate: 'GPU' | 'CPU' | null;
   inferenceFps: number;
   /** 推理是否在后台线程（Worker）里进行 */

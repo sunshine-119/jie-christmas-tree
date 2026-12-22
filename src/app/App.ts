@@ -342,10 +342,7 @@ export class App {
 
   dispose(): void {
     this.disposed = true;
-    if (this.demoOrbitTimer !== null) {
-      window.clearInterval(this.demoOrbitTimer);
-      this.demoOrbitTimer = null;
-    }
+    this.stopDemoOrbit();
     this.loop.stop();
     void this.stopCamera();
     window.removeEventListener('resize', this.resize);
@@ -445,6 +442,8 @@ export class App {
     // 不再经过「位移增量 + 延迟回放」——那条链路带固定 60～220ms 延迟，手动了画面慢半拍才跟。
     // out.nav.active 复用控制器已有的「单手、稳定、未捏合、非双手」判定。
     if (out.nav.active) {
+      // 真实手掌接管旋转时，停掉底部演示的旋转，避免两路输入叠加
+      this.stopDemoOrbit();
       // 指针位置 0..1（x 向右、y 向下）。偏移量 ∈ [-0.5, 0.5]，死区内的微小偏移视为「想停」
       const offX = out.pointer.x - 0.5;
       const offY = out.pointer.y - 0.5;
@@ -538,8 +537,9 @@ export class App {
         // 捏合 → 随机展示一张照片（参考项目 Timo8848 的做法：捏合即抓取，不必精确指到卡片）。
         // 张开手（pinchEnd）时取消展示——「捏住 = 看，松开 = 放回去」，跟真实抓取的动作一致。
         if (!this.photosVisible || !this.photos.object3D.visible) {
-          this.ui.toast({ message: '照片已隐藏，请先点右下角眼睛图标显示照片', kind: 'info' });
-          break;
+          // 捏合就是「要看照片」：自动打开右下角开关，避免按钮状态和场景脱节
+          this.setPhotosVisible(true);
+          this.ui.toast({ message: '照片已隐藏，已自动为你显示', kind: 'info' });
         }
         if (!this.photos.focused) {
           const card = this.pickRandomPhoto();
@@ -598,19 +598,20 @@ export class App {
         this.ui.toast('张开散成星河');
         break;
       case 'photo': {
+        this.setPhotosVisible(true);
         const card = this.pickRandomPhoto();
         if (card) this.photos.focus(card);
         this.ui.toast('捏合展示照片');
         break;
       }
       case 'zoom': {
-        // 双手拉开 / 靠近：演示一次放大再回到原大小
+        // 双手拉开 / 靠近：与手势一致，有选中的照片就缩放照片，否则缩放场景
         const zoomIn = (): void => {
-          if (this.photos.focused) this.photos.applyZoom(1.35);
+          if (this.photos.hasSelection()) this.photos.applyZoom(1.35);
           else this.sm.rig.zoom(1.35);
         };
         const zoomOut = (): void => {
-          if (this.photos.focused) this.photos.applyZoom(1 / 1.35);
+          if (this.photos.hasSelection()) this.photos.applyZoom(1 / 1.35);
           else this.sm.rig.zoom(1 / 1.35);
         };
         zoomIn();
@@ -620,17 +621,14 @@ export class App {
       }
       case 'orbit': {
         // 移动手掌：用连续的小角度推进，避免 setOrbitVelocity 被手势输出立刻清零
-        if (this.demoOrbitTimer !== null) window.clearInterval(this.demoOrbitTimer);
+        this.stopDemoOrbit();
         let elapsedMs = 0;
         let direction = 1;
         this.demoOrbitTimer = window.setInterval(() => {
           elapsedMs += 50;
           if (elapsedMs > 1500) direction = -1;
           this.sm.rig.orbit(0.04 * direction, 0);
-          if (elapsedMs >= 3000) {
-            if (this.demoOrbitTimer !== null) window.clearInterval(this.demoOrbitTimer);
-            this.demoOrbitTimer = null;
-          }
+          if (elapsedMs >= 3000) this.stopDemoOrbit();
         }, 50);
         this.ui.toast('移动手掌：旋转场景');
         break;
@@ -650,11 +648,28 @@ export class App {
     }
   }
 
+  /** 停止底部「移动手掌」演示的旋转（重复点击、真实手势接管、卸载时共用） */
+  private stopDemoOrbit(): void {
+    if (this.demoOrbitTimer === null) return;
+    window.clearInterval(this.demoOrbitTimer);
+    this.demoOrbitTimer = null;
+  }
+
+  /** 统一照片显隐状态：场景、按钮与提示始终一致。 */
+  private setPhotosVisible(visible: boolean, notify = false): void {
+    if (this.photosVisible === visible) {
+      if (notify) this.ui.toast(visible ? '照片已显示' : '照片已隐藏');
+      return;
+    }
+    this.photosVisible = visible;
+    this.photos.setVisible(visible);
+    this.ui.update({ photosVisible: visible });
+    if (notify) this.ui.toast(visible ? '已显示照片' : '已隐藏照片');
+  }
+
   /** 隐藏 / 显示照片：不改变数据，只切换场景可见性。 */
   private togglePhotos(): void {
-    this.photosVisible = !this.photosVisible;
-    this.photos.setVisible(this.photosVisible);
-    this.ui.toast(this.photosVisible ? '已显示照片' : '已隐藏照片');
+    this.setPhotosVisible(!this.photosVisible, true);
   }
 
   /** 纯享模式：隐藏 UI、自动旋转、循环预览照片并播放音乐。 */
@@ -663,6 +678,8 @@ export class App {
     this.ui.setPureMode(this.pureMode);
     if (this.pureMode) {
       if (this.director.isPlaying) this.director.skip();
+      // 纯享模式会自动预览照片：若此前隐藏则自动打开，否则预览的是一张看不见的卡片
+      this.setPhotosVisible(true);
       if (!this.music.playing) void this.toggleMusic();
       this.purePhotoAt = performance.now();
       if (!this.photos.focused) {
@@ -1005,6 +1022,8 @@ export class App {
   private replay(): void {
     this.setMorph('tree');
     this.morphSource = 'manual';
+    // 重播会重新放出照片：若此前整组隐藏，先把右下角开关打开，避免状态与画面不一致
+    this.setPhotosVisible(true);
     this.ui.update({ intro: 'playing' });
     this.director.play();
   }
@@ -1150,6 +1169,7 @@ export class App {
       qualityMode: this.perf.isAuto ? 'auto' : this.perf.tier,
       musicOn: this.music.playing,
       focused: this.photos.focused !== null,
+      photosVisible: this.photosVisible,
       delegate: this.delegate,
       inferenceFps: this.session?.inferenceFps ?? 0,
       trackerThreaded: this.session?.threaded ?? false,

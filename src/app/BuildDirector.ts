@@ -67,7 +67,8 @@ export class BuildDirector {
     const { tree, spiral, star, snowman, ornaments, gifts, core, rings, text, photos } = this.deps;
     photos.unfocus();
     photos.release();
-    photos.object3D.visible = false;
+    // 构建期间整组隐藏：显隐动画每帧会写 object3D.visible，必须由管理器自己守住这个状态
+    photos.setBuildHidden(true);
     tree.setBuild(0);
     spiral.setBuild(0);
     star.setIgnite(0);
@@ -117,7 +118,7 @@ export class BuildDirector {
         window.setTimeout(attempt, 120);
         return;
       }
-      photos.object3D.visible = true;
+      photos.setBuildHidden(false);
       photos.reveal(delay);
       this.onPhotosReveal?.();
     };

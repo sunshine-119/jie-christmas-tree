@@ -162,6 +162,8 @@ export class PhotoManager implements SceneModule {
   private revealCount = 0;
   private visibility = 1;
   private visibilityTarget = 1;
+  /** 片头构建期间强制隐藏：不受显隐动画的 visible 赋值覆盖 */
+  private buildHidden = false;
   private focusCard: PhotoCard | null = null;
   private grabCard: PhotoCard | null = null;
   /** 抓取瞬间卡片沿视轴的深度 */
@@ -224,7 +226,13 @@ export class PhotoManager implements SceneModule {
   /** 平滑隐藏 / 显示所有照片，只影响视觉，不改动数据。 */
   setVisible(visible: boolean): void {
     this.visibilityTarget = visible ? 1 : 0;
-    if (visible) this.object3D.visible = true;
+    if (visible) this.object3D.visible = !this.buildHidden;
+  }
+
+  /** 片头构建期间隐藏照片；由 BuildDirector 在树聚合完成后解除。 */
+  setBuildHidden(hidden: boolean): void {
+    this.buildHidden = hidden;
+    if (!hidden) this.object3D.visible = this.visibilityTarget > 0 || this.visibility >= 0.01;
   }
 
   hasSelection(): boolean {
@@ -610,8 +618,8 @@ export class PhotoManager implements SceneModule {
     const step = clamp(dt, 0, 0.05);
     this.clock = elapsed;
     this.visibility += (this.visibilityTarget - this.visibility) * (1 - Math.exp(-10 * step));
-    if (this.visibility < 0.01 && this.visibilityTarget === 0) this.object3D.visible = false;
-    else this.object3D.visible = true;
+    const fadedOut = this.visibility < 0.01 && this.visibilityTarget === 0;
+    this.object3D.visible = !this.buildHidden && !fadedOut;
 
     // object3D 可能被挂在带变换的父节点下：先把「世界 → 它的局部空间」的换算准备好
     this.object3D.updateWorldMatrix(true, false);
