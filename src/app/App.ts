@@ -6,6 +6,7 @@ import type { SessionOptions } from '../camera/HandTrackingSession';
 import type { Delegate } from '../camera/HandTracker';
 import type { CameraStatus } from '../camera/types';
 import { publicAssetUrl } from '../core/assets';
+import { readAppVersion, startAutoUpdate, type AutoUpdateHandle } from '../core/autoUpdate';
 import { DelayedTrack, type TrackPoint } from '../core/DelayedTrack';
 import { damp, smoothstep } from '../core/math';
 import { QUALITY_PRESETS, detectQualityTier } from '../core/quality';
@@ -184,6 +185,7 @@ export class App {
   private spiralLevel = 1;
   private uiAccumulator = 0;
   private disposed = false;
+  private autoUpdate: AutoUpdateHandle | null = null;
   private startingCamera = false;
   /** 用户主动开 / 关 / 切换摄像头的次数：用来作废过期的自动重启 */
   private cameraIntent = 0;
@@ -338,10 +340,17 @@ export class App {
     this.loop.start();
 
     this.exposeDebugApi();
+    this.autoUpdate = startAutoUpdate({
+      currentVersion: readAppVersion(),
+      // 摄像头、照片展示、纯享和片头期间都不刷新，避免打断正在进行的交互
+      canApply: () =>
+        this.session === null && this.photos.focused === null && !this.pureMode && !this.director.isPlaying,
+    });
   }
 
   dispose(): void {
     this.disposed = true;
+    this.autoUpdate?.dispose();
     this.stopDemoOrbit();
     this.loop.stop();
     void this.stopCamera();
@@ -1283,6 +1292,7 @@ export class App {
       burst: (x = 0, y = 0) => this.requestBurst(x, y),
       skipIntro: () => this.director.skip(),
       replay: () => this.replay(),
+      checkUpdate: () => this.autoUpdate?.check() ?? Promise.resolve(false),
       focus: (index = 0) => {
         const card = this.photos.cards[index];
         if (card) this.photos.focus(card);

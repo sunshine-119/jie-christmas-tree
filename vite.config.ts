@@ -1,5 +1,7 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 // 照片接口暂未启用：图片改为 public/user-photos/ 静态清单加载
@@ -48,6 +50,37 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/**
+ * 构建产物版本清单：版本号取所有产物的内容哈希，内容不变就不会误报更新。
+ * 写一份 version.json 供前端轮询，同时把当前版本注入 index.html，
+ * 这样页面只需比对一个字符串，不用解析 bundle 文件名。
+ */
+function versionManifest(): Plugin {
+  return {
+    name: 'aurora:version-manifest',
+    apply: 'build',
+    writeBundle(options, bundle) {
+      const outDir = options.dir ? resolve(options.dir) : resolve('dist');
+      const hash = createHash('sha256');
+      for (const [fileName, output] of Object.entries(bundle).sort(([a], [b]) => a.localeCompare(b))) {
+        hash.update(fileName);
+        const source = output.type === 'chunk' ? output.code : output.source;
+        hash.update(typeof source === 'string' ? source : Buffer.from(source));
+      }
+      const version = hash.digest('hex').slice(0, 16);
+      writeFileSync(join(outDir, 'version.json'), JSON.stringify({ version, builtAt: new Date().toISOString() }));
+
+      const indexPath = join(outDir, 'index.html');
+      if (existsSync(indexPath)) {
+        const html = readFileSync(indexPath, 'utf8');
+        if (!html.includes('name="app-version"')) {
+          writeFileSync(indexPath, html.replace('<head>', `<head>\n    <meta name="app-version" content="${version}" />`));
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig(async ({ command }) => {
   const plugins: Plugin[] = [];
   if (command === 'build') {
@@ -59,6 +92,7 @@ export default defineConfig(async ({ command }) => {
     plugins.push(...legacy({ targets: ['defaults', 'not IE 11'] }));
   }
   plugins.push(contentSecurityPolicy());
+  plugins.push(versionManifest());
 
   return {
     plugins,
