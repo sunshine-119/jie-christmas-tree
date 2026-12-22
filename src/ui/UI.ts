@@ -106,7 +106,7 @@ class UiController implements UI {
       </header>
 
       <div class="title-sub" data-testid="title-sub">
-        <p class="title-sub__cn">送给${NICKNAME_HTML} · 用双手点亮圣诞</p>
+        <p class="title-sub__cn">送给${NICKNAME_HTML} · 镜头点亮圣诞</p>
         <p class="title-sub__en">Gesture · Controlled · Particle · Art</p>
       </div>
 
