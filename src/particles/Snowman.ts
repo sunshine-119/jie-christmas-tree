@@ -1,7 +1,7 @@
 import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Points, PointsMaterial, Vector3 } from 'three';
-import { clamp01, damp, easeInOutCubic, easeOutCubic, TAU } from '../core/math';
+import { clamp01, easeOutCubic, TAU } from '../core/math';
 import type { QualityPreset, SceneModule } from '../core/types';
-import { BURST_TOTAL, burstLocal, burstPhase } from './burstTimeline';
+import { BURST_TIMELINE, BURST_TOTAL, burstLocal, burstPhase } from './burstTimeline';
 
 type PointFactory = (out: [number, number, number], rng: () => number) => void;
 
@@ -194,7 +194,8 @@ export class Snowman implements SceneModule {
 
   update(dt: number, elapsed: number): void {
     this.build = this.buildTarget;
-    this.morph = damp(this.morph, this.morphTarget, 7, dt);
+    // 树体传入的 morph 已经平滑过，雪人不再二次阻尼，保持完全同步
+    this.morph = this.morphTarget;
     if (this.burstTime >= 0) {
       this.burstTime += Math.max(0, dt);
       if (this.burstTime >= BURST_TOTAL) this.burstTime = -1;
@@ -206,7 +207,8 @@ export class Snowman implements SceneModule {
     for (const cloud of this.clouds) {
       const positions = cloud.geometry.getAttribute('position') as Float32BufferAttribute;
       for (let i = 0; i < cloud.order.length; i++) {
-        const built = easeOutCubic(clamp01((this.build - cloud.order[i] * 0.55) / 0.45));
+        // 与树体 shader 相同的「彗星扫过」节奏：0.1 的短窗口内完成点亮
+        const built = easeOutCubic(clamp01((this.build - cloud.order[i]) / 0.1));
         const bx = cloud.target[i * 3] * built;
         const by = cloud.target[i * 3 + 1] * built;
         const bz = cloud.target[i * 3 + 2] * built;
@@ -229,21 +231,26 @@ export class Snowman implements SceneModule {
           const sz = cz + (dz / dirLen) * distance;
 
           if (phase === 'charge') {
-            const e = easeInOutCubic(local);
-            px = bx + (cx - bx) * e;
-            py = by + (cy - by) * e;
-            pz = bz + (cz - bz) * e;
+            // 与树体一致：easeIn 的立方，收拢集中在最后
+            const e = local * local * local;
+            const pull = e * e * e;
+            px = bx + (cx - bx) * pull;
+            py = by + (cy - by) * pull;
+            pz = bz + (cz - bz) * pull;
           } else if (phase === 'hold') {
             px = cx;
             py = cy;
             pz = cz;
           } else if (phase === 'flight') {
-            const e = easeOutCubic(local);
+            // 与树体一致：先快后慢的指数扩散
+            const tau = local * BURST_TIMELINE.flight;
+            const e = 1 - Math.exp(-1.4 * tau);
             px = cx + (sx - cx) * e;
             py = cy + (sy - cy) * e;
             pz = cz + (sz - cz) * e;
           } else {
-            const e = easeInOutCubic(local);
+            // 与树体一致：smoothstep 重聚
+            const e = local * local * (3 - 2 * local);
             px = sx + (bx - sx) * e;
             py = sy + (by - sy) * e;
             pz = sz + (bz - sz) * e;

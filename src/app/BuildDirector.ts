@@ -143,7 +143,8 @@ export class BuildDirector {
     // 中心星：在螺旋开始前出现并把轨迹射向树底
     core.setGenesis(easeOutCubic(range(p, tl.genesis[0], tl.streak[1])));
     star.setIgnite(easeOutCubic(range(p, tl.starIgnite[0], tl.starIgnite[1])));
-    snowman.setReveal(range(p, tl.genesis[0], tl.ornaments[1]));
+    // 雪人的开场构建与树体共用同一个 p，节奏完全一致
+    snowman.setReveal(p);
     ornaments.setReveal(range(p, tl.ornaments[0], tl.ornaments[1]));
     gifts.setReveal(range(p, tl.ornaments[0], Math.min(1, tl.ornaments[1] + 0.08)));
     rings.setReveal(easeOutCubic(range(p, tl.rings[0], tl.rings[1])));
