@@ -34,6 +34,7 @@ export class CameraPreview {
   private readonly idle: HTMLElement;
   private readonly idleTitle: HTMLElement;
   private readonly idleText: HTMLElement;
+  private readonly loading: HTMLElement;
   /** 未开启 / 出错状态下显示的主按钮（启动 / 重试） */
   private readonly cameraButton: HTMLButtonElement;
   private readonly trackerChip: HTMLElement;
@@ -70,6 +71,11 @@ export class CameraPreview {
             <p class="preview__idle-text">握拳聚合、张开扩散、捏合看照片</p>
             <button class="btn btn--primary" type="button" data-testid="btn-camera">${ICONS.camera}<span>启动摄像头</span></button>
           </div>
+          <div class="preview__loading" data-testid="tracker-loading" aria-live="polite">
+            <span class="preview__spinner" aria-hidden="true"></span>
+            <p class="preview__loading-title">正在初始化手势识别…</p>
+            <p class="preview__loading-text">首次加载需下载识别模型，请保持网络畅通稍候</p>
+          </div>
         </div>
         <div class="preview__bar">
           <div class="preview__tracker" data-testid="tracker-chip"><i></i><span>手势识别未启动</span></div>
@@ -91,6 +97,7 @@ export class CameraPreview {
     this.idle = this.root.querySelector('.preview__idle') as HTMLElement;
     this.idleTitle = this.root.querySelector('.preview__idle-title') as HTMLElement;
     this.idleText = this.root.querySelector('.preview__idle-text') as HTMLElement;
+    this.loading = this.root.querySelector('.preview__loading') as HTMLElement;
     this.trackerChip = this.root.querySelector('.preview__tracker') as HTMLElement;
     this.trackerText = this.trackerChip.querySelector('span') as HTMLElement;
     this.privacy = this.root.querySelector('.preview__privacy') as HTMLElement;
@@ -175,6 +182,15 @@ export class CameraPreview {
       this.clear();
       this.hands = [];
     }
+    this.syncLoading();
+  }
+
+  /** loading 遮罩只在「摄像头已出画面 + 手势模型仍在加载」时出现 */
+  private syncLoading(): void {
+    this.loading.classList.toggle(
+      'is-visible',
+      this.root.dataset.tracker === 'loading' && this.root.dataset.camera === 'streaming',
+    );
   }
 
   /**
@@ -205,10 +221,28 @@ export class CameraPreview {
     this.root.dataset.tracker = phase;
     this.trackerChip.classList.toggle('is-tracking', phase === 'tracking');
     this.trackerChip.classList.toggle('is-loading', phase === 'loading');
+    // loading 且摄像头已出画面时，在视频上盖一层明显的加载提示，而不是只有底部小胶囊
+    this.syncLoading();
     if (phase === 'loading') this.trackerText.textContent = TRACKER_TEXT.loading;
     else if (phase === 'tracking') this.trackerText.textContent = gestureText || TRACKER_TEXT.tracking;
     else if (phase === 'searching') this.trackerText.textContent = handCount > 0 ? '追踪中' : TRACKER_TEXT.searching;
     else this.trackerText.textContent = '手势识别未启动';
+  }
+
+  /** 手势识别初始化失败时，把可读原因写进预览窗空闲态，方便用户按提示重试 */
+  setTrackerError(message: string): void {
+    if (!message) return;
+    this.root.dataset.camera = 'error';
+    this.idle.classList.remove('is-hidden');
+    this.root.classList.remove('is-live');
+    this.loading.classList.remove('is-visible');
+    this.idleTitle.textContent = '手势识别加载失败';
+    this.idleText.textContent = message;
+    this.cameraButton.innerHTML = `${ICONS.camera}<span>重试</span>`;
+    this.cameraButton.disabled = false;
+    this.deviceSelect.hidden = true;
+    this.clear();
+    this.hands = [];
   }
 
   setMeta(delegate: Delegate | null, inferenceFps: number, threaded = false): void {

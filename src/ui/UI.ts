@@ -44,6 +44,7 @@ const INITIAL_STATE: UiState = {
   camera: 'idle',
   cameraMessage: '',
   tracker: 'off',
+  trackerError: '',
   gesture: 'none',
   gestureText: GESTURE_ZH.none,
   handCount: 0,
@@ -309,6 +310,7 @@ class UiController implements UI {
     if (changed('tracker') || changed('gestureText') || changed('handCount')) {
       this.preview.setTracker(next.tracker, next.gestureText, next.handCount);
     }
+    if (changed('trackerError')) this.preview.setTrackerError(next.trackerError);
     if (changed('delegate') || changed('inferenceFps') || changed('trackerThreaded')) {
       this.preview.setMeta(next.delegate, next.inferenceFps, next.trackerThreaded);
     }

@@ -34,7 +34,10 @@ function contentSecurityPolicy(): Plugin {
       handler(html) {
         const policy = [
           "default-src 'self'",
-          ["script-src 'self' 'wasm-unsafe-eval' data:", ...inlineScriptHashes(html)].join(' '),
+          [
+            "script-src 'self' 'wasm-unsafe-eval' data: https://file.v2.restarea.hzxsykj.cn",
+            ...inlineScriptHashes(html),
+          ].join(' '),
           "worker-src 'self' blob:",
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self' data:",
@@ -82,9 +85,9 @@ function versionManifest(): Plugin {
 }
 
 /**
- * 照片与商品图已迁到云端，public/user-photos 与 public/shopping 只留作本地备份。
- * Vite 会在 renderStart 阶段把整个 public/ 原样拷进产物，这里在写入完成后把这两个
- * 目录从产物里删掉，避免白拷进 dist 增大部署体积；本地 public/ 文件不受影响。
+ * 照片、商品图、手势识别的 wasm 与模型均已迁到云端，public 下对应的四个目录只留作本地备份 / 调试。
+ * Vite 会在 renderStart 阶段把整个 public/ 原样拷进产物，这里在写入完成后把它们从产物里删掉，
+ * 避免白拷进 dist 增大部署体积（约 40MB）；本地 public/ 文件不受影响。
  */
 function excludeBackupAssets(): Plugin {
   return {
@@ -94,7 +97,7 @@ function excludeBackupAssets(): Plugin {
       order: 'post',
       handler(options) {
         const outDir = options.dir ? resolve(options.dir) : resolve('dist');
-        for (const name of ['user-photos', 'shopping']) {
+        for (const name of ['user-photos', 'shopping', 'mediapipe', 'models']) {
           rmSync(join(outDir, name), { recursive: true, force: true });
         }
       },

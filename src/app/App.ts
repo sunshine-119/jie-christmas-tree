@@ -1,11 +1,12 @@
 import { Group, Vector3 } from 'three';
 import { HolidayMusic } from '../audio/Music';
-import { CameraManager } from '../camera/CameraManager';
+import { CameraManager, CameraManagerError } from '../camera/CameraManager';
 import { HandTrackingSession } from '../camera/HandTrackingSession';
 import type { SessionOptions } from '../camera/HandTrackingSession';
+import { prewarmGestureAssets, waitForGesturePrewarm } from '../camera/prewarm';
 import type { Delegate } from '../camera/HandTracker';
 import type { CameraStatus } from '../camera/types';
-import { publicAssetUrl } from '../core/assets';
+import { gestureMediaUrl } from '../core/assets';
 import { readAppVersion, startAutoUpdate, type AutoUpdateHandle } from '../core/autoUpdate';
 import { DelayedTrack, type TrackPoint } from '../core/DelayedTrack';
 import { damp, smoothstep } from '../core/math';
@@ -189,6 +190,8 @@ export class App {
   private disposed = false;
   private autoUpdate: AutoUpdateHandle | null = null;
   private startingCamera = false;
+  /** 当前进行中的启动属于哪一代；stopCamera 后即使旧启动还在加载，也应允许立刻重启 */
+  private startingIntent = 0;
   /** 用户主动开 / 关 / 切换摄像头的次数：用来作废过期的自动重启 */
   private cameraIntent = 0;
   /** 当前指定的摄像头（null = 浏览器默认的那台）。设备名要授权之后才拿得到，所以总是先开默认设备再切换 */
@@ -332,6 +335,8 @@ export class App {
     this.resize();
     void this.text.build();
     void this.initPhotos();
+    // 用户还在看开场动画时就开始后台下载 wasm + 模型，等点「启动摄像头」时直接命中缓存
+    void prewarmGestureAssets();
 
     this.ui.update({ intro: 'playing', tier: preset.tier, qualityMode: this.perf.isAuto ? 'auto' : preset.tier });
     this.director.play();
@@ -861,48 +866,74 @@ export class App {
   // ---------------------------------------------------------------------------
 
   async startCamera(): Promise<void> {
-    if (this.session || this.startingCamera) return;
-    this.startingCamera = true;
+    // 按「代次」判断是否已有在途启动：stopCamera 会把 cameraIntent +1，
+    // 因此即使上一次的 HandTrackingSession.start() 还在加载模型，关闭后立刻重启也不会被挡住
+    if (this.session || (this.startingCamera && this.startingIntent === this.cameraIntent)) return;
     const intent = ++this.cameraIntent;
+    this.startingIntent = intent;
+    this.startingCamera = true;
     try {
       await this.runCamera(intent);
     } finally {
-      this.startingCamera = false;
+      // 只清自己这一代；若期间已经重启，别把新启动的标记抹掉
+      if (this.startingIntent === intent) this.startingCamera = false;
     }
   }
 
   /** 打开摄像头并加载识别会话；指定的摄像头不可用时退回浏览器默认的那台再试一次 */
   private async runCamera(intent: number): Promise<void> {
     this.trackerPhase = 'loading';
+    this.ui.update({ tracker: 'loading', trackerError: '' });
     try {
       await this.openCamera(intent);
     } catch (error) {
       console.error('[摄像头]', error);
+      if (intent !== this.cameraIntent) return;
       this.trackerPhase = 'off';
       this.cameraManager.stop();
-      // 之前选的摄像头打不开了（被拔掉、被别的程序占用）：忘掉它，换回默认摄像头
-      if (this.cameraDeviceId === null || intent !== this.cameraIntent) return;
-      this.ui.toast({ message: '之前选择的摄像头不可用，已改用默认摄像头', kind: 'info' });
-      this.cameraDeviceId = null;
-      this.cameraManager.setDevice(null);
-      this.cameraPreference = '';
-      rememberCamera(null);
-      try {
-        await this.openCamera(intent);
-      } catch (retryError) {
-        console.error('[摄像头]', retryError);
-        this.trackerPhase = 'off';
-        this.cameraManager.stop();
+      // 摄像头本身没开成功：这是 CameraManagerError，onCameraStatus 已经弹过对应提示；
+      // 之前选的摄像头打不开了则忘掉它、换回默认摄像头重试
+      if (error instanceof CameraManagerError) {
+        if (this.cameraDeviceId === null) return;
+        this.ui.toast({ message: '之前选择的摄像头不可用，已改用默认摄像头', kind: 'info' });
+        this.cameraDeviceId = null;
+        this.cameraManager.setDevice(null);
+        this.cameraPreference = '';
+        rememberCamera(null);
+        try {
+          await this.openCamera(intent);
+        } catch (retryError) {
+          console.error('[摄像头]', retryError);
+          if (intent !== this.cameraIntent) return;
+          this.trackerPhase = 'off';
+          this.cameraManager.stop();
+        }
+        return;
       }
+      // 摄像头已出画面，但手势模型初始化失败（超时 / wasm 或模型加载失败）：给出明确原因和重试提示
+      this.showTrackerError(error);
     }
+  }
+
+  /** 手势识别初始化失败：把可读原因推给预览窗与 toast，避免只停在「未启动」 */
+  private showTrackerError(error: unknown): void {
+    const raw = error instanceof Error ? error.message : String(error);
+    const timeout = /超时|timeout|\d+ms\s*内没有/i.test(raw);
+    const message = timeout
+      ? '手势模型加载超时，请检查网络后点击「启动摄像头」重试；若持续失败，可在浏览器中获取摄像头权限后重试'
+      : '手势识别初始化失败，请刷新页面或换用最新版 Chrome / Safari 重试';
+    this.ui.update({ trackerError: message });
+    this.ui.toast({ message, kind: 'error', duration: 8000 });
   }
 
   private async openCamera(intent: number): Promise<void> {
     await this.cameraManager.start();
+    // 摄像头出画面的同时，尽量等预热把 wasm + 模型下进缓存，再启动模型初始化
+    await waitForGesturePrewarm();
     const options: SessionOptions = {
       video: this.ui.video,
-      wasmBaseUrl: publicAssetUrl('mediapipe/wasm'),
-      modelUrl: publicAssetUrl('models/hand_landmarker.task'),
+      wasmBaseUrl: gestureMediaUrl('mediapipe/wasm'),
+      modelUrl: gestureMediaUrl('models/hand_landmarker.task'),
       onOutput: this.onGestureOutput,
       onObservations: (observations) => {
         // 预览骨骼线条用原始观测画（零延迟），不经过手势控制器的滤波
@@ -974,6 +1005,9 @@ export class App {
 
   async stopCamera(): Promise<void> {
     this.cameraIntent++;
+    // 作废旧启动，让紧接着的 startCamera 不被 startingCamera 标志挡住
+    this.startingCamera = false;
+    this.startingIntent = 0;
     await this.releaseCamera();
   }
 

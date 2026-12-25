@@ -62,16 +62,18 @@ export class WorkerBackend {
       type: 'module',
       name: 'hand-tracker',
     });
-    const createTimeoutMs = options.createTimeoutMs ?? 15000;
+    // 手机首次创建 wasm + 模型要下载近 23MB，默认 15s 每遍太紧；移动端给到 30s
+    const createTimeoutMs = options.createTimeoutMs ?? (window.matchMedia('(max-width: 760px)').matches ? 30000 : 15000);
+    // GPU 失败会回退 CPU，最坏情况要走两遍创建流程，超时按两倍 + 缓冲算
+    const readyTimeoutMs = createTimeoutMs * 2 + 12000;
 
     const ready = await new Promise<{ delegate: Delegate; fellBack: boolean; importMs: number; createMs: number }>(
       (resolve, reject) => {
-        // GPU 失败会回退 CPU，最坏情况要走两遍创建流程，超时按两倍算
         const timer = setTimeout(() => {
           cleanup();
           worker.terminate();
-          reject(new Error(`识别线程在 ${createTimeoutMs * 2 + 8000}ms 内没有就绪`));
-        }, createTimeoutMs * 2 + 8000);
+          reject(new Error(`识别线程在 ${readyTimeoutMs}ms 内没有就绪`));
+        }, readyTimeoutMs);
         const cleanup = (): void => {
           clearTimeout(timer);
           worker.onmessage = null;

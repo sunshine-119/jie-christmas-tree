@@ -38,6 +38,8 @@ export interface UiState {
   camera: CameraStatus;
   cameraMessage: string;
   tracker: TrackerPhase;
+  /** 手势识别初始化失败的可读原因；非空时在预览窗与 toast 中提示 */
+  trackerError: string;
   gesture: GestureLabel;
   gestureText: string;
   handCount: number;

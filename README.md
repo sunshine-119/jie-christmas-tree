@@ -97,8 +97,8 @@ npm run preview    # 本地预览生产构建 → http://127.0.0.1:4173
 | --- | --- | --- |
 | **用户照片** | 云端 `user-photos/`（本地 `public/user-photos/` 留作备份） | 把 JPG / PNG / WebP 等图片上传到云端目录，并在 `manifest.json` 中按期望顺序列出文件名，刷新即可出现在树上；页面点「上传照片」只在本次会话内临时回显，不落盘 |
 | 默认示例卡片 | `src/photos/defaultArtwork.ts` | 目录为空时展示的 6 张程序化生成的拍立得插画（Canvas 绘制，非位图） |
-| 手势识别模型 | `public/models/hand_landmarker.task` | 约 7.8 MB，已随仓库提供；缺失时 `npm run assets` 会重新下载 |
-| MediaPipe wasm 运行时 | `public/mediapipe/wasm/` | 构建产物的一部分，运行时从同源加载，不访问外网 |
+| 手势识别模型 | `public/models/hand_landmarker.task` | 约 7.8 MB，已随仓库提供，并上传云端 `cloud-gesture-assets/models/`；缺失时 `npm run assets` 会重新下载 |
+| MediaPipe wasm 运行时 | `public/mediapipe/wasm/` | 已上传云端 `cloud-gesture-assets/mediapipe/wasm/`；运行时默认从国内云端加载并预热进缓存（避免 GitHub Pages 国际线路慢导致手机初始化超时），本地 `?mediacdn=0` 可回退同源 public/ |
 | 文档截图 | `docs/screenshots/` | README 引用的所有截图 |
 | 演示录像 | `docs/recordings/` | **不进仓库**（体积原因），可用 `npm run demo:record` 重新生成 |
 
@@ -136,7 +136,7 @@ public/                          wasm 运行时、手部关键点模型
 - **必须 HTTPS**：`getUserMedia` 只在安全上下文可用（`https://` 或 `localhost`）。静态托管平台自带证书；自建服务器需自配 TLS，否则「启动摄像头」不可用（鼠标、键盘操作不受影响）
 - **照片来源**：走云端 `user-photos/manifest.json` 静态清单（域名见 `src/core/assets.ts`，CSP 与 `NetworkGuard` 已放行）；用户手动上传的照片只在当前浏览器会话内临时显示，不落盘。接口上传/获取实现暂留但未启用
 - **路径不挑目录**：构建产物使用相对路径，`dist/` 既可以作为站点根目录，也可以整体放进任意子目录（例如本地静态服务器访问 `http://127.0.0.1:5500/dist/index.html`），挂在 `https://example.com/tree/` 同样无需改配置
-- **模型文件**：`public/models/hand_landmarker.task` 已随仓库提交，部署产物自带，无需外网
+- **模型文件**：`public/models/hand_landmarker.task` 与 `public/mediapipe/wasm/` 已上传至云端 `cloud-gesture-assets/`，运行时默认从国内云端加载（CSP 与 NetworkGuard 均放行该域名）；这两个目录连同照片/商品图会从 `dist/` 排除以减小部署体积，本地保留作备份与 `?mediacdn=0` 调试
 
 ## 画质与性能
 
@@ -170,7 +170,7 @@ npm run typecheck   # 仅类型检查
 - 摄像头默认关闭，只有用户点击并授权后才打开
 - 画面与识别全部在浏览器本地完成；上传的照片只在当前页面临时显示，不会写入磁盘或上传到任何网站
 - 仓库里的 `public/user-photos/` 存放静态展示素材；换成你自己的照片后，记得同步更新 `manifest.json`
-- `@mediapipe/tasks-vision` 内置一条向 Google 发送使用统计的行为；项目在加载该库前用 `src/camera/NetworkGuard.ts` 接管网络请求（只放行同源），生产构建额外注入 `connect-src 'self'` 的 CSP，两端都有自动化测试守护
+- `@mediapipe/tasks-vision` 内置一条向 Google 发送使用统计的行为；项目在加载该库前用 `src/camera/NetworkGuard.ts` 接管网络请求（只放行同源与云端素材域名），生产构建额外注入放行该域名的 CSP，两端都有自动化测试守护
 
 ## 常见问题
 
