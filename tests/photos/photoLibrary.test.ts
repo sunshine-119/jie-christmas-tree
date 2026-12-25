@@ -3,6 +3,7 @@ import {
   captionFromPhotoName,
   isPhotoName,
   photoUrl,
+  remotePhotoUrl,
   sanitizePhotoName,
   uniquePhotoName,
 } from '../../src/photos/photoLibrary';
@@ -47,6 +48,12 @@ describe('本地照片库的文件名处理', () => {
   it('URL 用相对路径并对中文、空格安全编码', () => {
     expect(photoUrl('My Photo.png')).toBe('./user-photos/My%20Photo.png');
     expect(photoUrl('假期.png')).toBe('./user-photos/%E5%81%87%E6%9C%9F.png');
+  });
+
+  it('云端照片 URL 指向线上 user-photos 并对中文编码', () => {
+    expect(remotePhotoUrl('水果甜时光.jpg')).toBe(
+      'https://file.v2.restarea.hzxsykj.cn/wxmp/xcx_images/xiaoting_img/user-photos/%E6%B0%B4%E6%9E%9C%E7%94%9C%E6%97%B6%E5%85%89.jpg',
+    );
   });
 
   it('卡片标题从文件名提取，去掉噪声', () => {

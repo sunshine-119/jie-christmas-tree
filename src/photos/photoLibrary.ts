@@ -1,9 +1,10 @@
+import { CLOUD_ASSET_BASE, cloudAssetUrl } from '../core/assets';
+
 /**
- * 本地照片库：项目根目录下 `user-photos/` 里存放的图片。
+ * 照片库：云端 `user-photos/` 已上传，清单与图片统一从云端加载；
+ * 本地目录仍保留一份，供开发/离线备用。
  *
- * 前端只用相对路径访问（`/api/photos`、`/user-photos/...`），不写死域名或盘符；
- * 服务端的实际目录由 Vite 插件根据项目根解析。这个模块里的纯函数同时给前端和
- * Vite 插件用，保证两边对文件名的判断一致。
+ * 这个模块里的纯函数同时给前端和 Vite 插件用，保证两边对文件名的判断一致。
  */
 
 /** 目录名（相对项目根）。用户把想展示的图片直接放进这个文件夹即可。 */
@@ -41,6 +42,14 @@ export interface LibraryPhoto {
 /** 由文件名得到可访问的相对 URL（文件名可能含中文、空格） */
 export function photoUrl(name: string): string {
   return `${PHOTO_FILE_REL_BASE}/${encodeURIComponent(name)}`;
+}
+
+/** 云端照片目录地址（清单和图片都在这里） */
+export const REMOTE_PHOTO_BASE = `${CLOUD_ASSET_BASE}user-photos/`;
+
+/** 由文件名得到云端图片 URL */
+export function remotePhotoUrl(name: string): string {
+  return cloudAssetUrl('user-photos', name);
 }
 
 /**
@@ -91,18 +100,18 @@ export function captionFromPhotoName(name: string): string {
 }
 
 /**
- * 静态照片清单：public/user-photos/manifest.json。
- * 往 public/user-photos 放图后，把文件名按期望顺序写进 manifest 即可，不需要接口。
+ * 静态照片清单：云端 `user-photos/manifest.json`（本地 `public/user-photos/` 留作备份）。
+ * 云端换图只需更新清单，前端按清单里的顺序加载云端图片。
  */
 export async function listStaticPhotos(): Promise<LibraryPhoto[]> {
   try {
-    const response = await fetch(`${PHOTO_FILE_REL_BASE}/manifest.json`);
+    const response = await fetch(`${REMOTE_PHOTO_BASE}manifest.json`);
     if (!response.ok) return [];
     const data: unknown = await response.json();
     if (!Array.isArray(data)) return [];
     return data
       .filter((name): name is string => typeof name === 'string' && Boolean(sanitizePhotoName(name)))
-      .map((name) => ({ name, url: photoUrl(name), size: 0, mtime: 0 }));
+      .map((name) => ({ name, url: remotePhotoUrl(name), size: 0, mtime: 0 }));
   } catch {
     return [];
   }

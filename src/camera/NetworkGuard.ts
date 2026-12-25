@@ -15,10 +15,14 @@ type FetchLike = typeof fetch;
 
 let restoreGuard: (() => void) | null = null;
 
+/** 云端图片域名：user-photos 与 shopping 均从这里加载，需放行 fetch 拉取照片贴图。 */
+const CLOUD_ASSET_ORIGIN = 'https://file.v2.restarea.hzxsykj.cn';
+
 function isAllowed(url: string): boolean {
   if (url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('about:')) return true;
   try {
-    return new URL(url, location.href).origin === location.origin;
+    const parsed = new URL(url, location.href);
+    return parsed.origin === location.origin || parsed.origin === CLOUD_ASSET_ORIGIN;
   } catch {
     return false;
   }

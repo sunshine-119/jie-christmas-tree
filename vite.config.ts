@@ -40,7 +40,7 @@ function contentSecurityPolicy(): Plugin {
           "font-src 'self' data:",
           "img-src 'self' data: blob: https://file.v2.restarea.hzxsykj.cn",
           "media-src 'self' blob:",
-          "connect-src 'self'",
+          "connect-src 'self' https://file.v2.restarea.hzxsykj.cn",
           "object-src 'none'",
           "base-uri 'self'",
         ].join('; ');

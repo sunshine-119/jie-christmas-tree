@@ -9,3 +9,11 @@
 export function publicAssetUrl(path: string): string {
   return new URL(path, document.baseURI).href;
 }
+
+/** 云端素材根地址：user-photos/ 与 shopping/ 均已上传到这里。 */
+export const CLOUD_ASSET_BASE = 'https://file.v2.restarea.hzxsykj.cn/wxmp/xcx_images/xiaoting_img/';
+
+/** 拼接云端素材 URL；文件名可能含中文，按路径段编码。 */
+export function cloudAssetUrl(dir: string, name: string): string {
+  return `${CLOUD_ASSET_BASE}${dir}/${encodeURIComponent(name)}`;
+}
