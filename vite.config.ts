@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
@@ -81,6 +81,27 @@ function versionManifest(): Plugin {
   };
 }
 
+/**
+ * 照片与商品图已迁到云端，public/user-photos 与 public/shopping 只留作本地备份。
+ * Vite 会在 renderStart 阶段把整个 public/ 原样拷进产物，这里在写入完成后把这两个
+ * 目录从产物里删掉，避免白拷进 dist 增大部署体积；本地 public/ 文件不受影响。
+ */
+function excludeBackupAssets(): Plugin {
+  return {
+    name: 'aurora:exclude-backup-assets',
+    apply: 'build',
+    writeBundle: {
+      order: 'post',
+      handler(options) {
+        const outDir = options.dir ? resolve(options.dir) : resolve('dist');
+        for (const name of ['user-photos', 'shopping']) {
+          rmSync(join(outDir, name), { recursive: true, force: true });
+        }
+      },
+    },
+  };
+}
+
 export default defineConfig(async ({ command }) => {
   const plugins: Plugin[] = [];
   if (command === 'build') {
@@ -93,6 +114,7 @@ export default defineConfig(async ({ command }) => {
   }
   plugins.push(contentSecurityPolicy());
   plugins.push(versionManifest());
+  plugins.push(excludeBackupAssets());
 
   return {
     plugins,

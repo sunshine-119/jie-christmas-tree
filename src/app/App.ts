@@ -919,6 +919,9 @@ export class App {
         this.ui.toast({ message: '手势识别出现问题，已尝试恢复', kind: 'error' });
       },
       backend: this.options.tracker ?? 'auto',
+      // 手机首次要下载 wasm + 模型（合计近 20MB）且 GPU delegate 常不可用，15s 容易超时；
+      // 放宽到 30s，Worker 外层超时也会随之放宽。桌面维持默认 15s
+      tracker: window.matchMedia('(max-width: 760px)').matches ? { createTimeoutMs: 30000 } : undefined,
     };
     const session = await HandTrackingSession.start(options);
     if (this.disposed || intent !== this.cameraIntent) {
