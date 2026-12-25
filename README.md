@@ -95,14 +95,14 @@ npm run preview    # 本地预览生产构建 → http://127.0.0.1:4173
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
-| **用户照片** | `public/user-photos/` | 把 JPG / PNG / WebP 等图片放进这个目录，并在 `public/user-photos/manifest.json` 中按期望顺序列出文件名，刷新即可出现在树上；页面点「上传照片」只在本次会话内临时回显，不落盘 |
+| **用户照片** | 云端 `user-photos/`（本地 `public/user-photos/` 留作备份） | 把 JPG / PNG / WebP 等图片上传到云端目录，并在 `manifest.json` 中按期望顺序列出文件名，刷新即可出现在树上；页面点「上传照片」只在本次会话内临时回显，不落盘 |
 | 默认示例卡片 | `src/photos/defaultArtwork.ts` | 目录为空时展示的 6 张程序化生成的拍立得插画（Canvas 绘制，非位图） |
 | 手势识别模型 | `public/models/hand_landmarker.task` | 约 7.8 MB，已随仓库提供；缺失时 `npm run assets` 会重新下载 |
 | MediaPipe wasm 运行时 | `public/mediapipe/wasm/` | 构建产物的一部分，运行时从同源加载，不访问外网 |
 | 文档截图 | `docs/screenshots/` | README 引用的所有截图 |
 | 演示录像 | `docs/recordings/` | **不进仓库**（体积原因），可用 `npm run demo:record` 重新生成 |
 
-照片展示规则：清单里有图时只展示静态目录里的图；最多同时 12 张（超出时最旧的一张缩回树心退场）；卡片永远清晰——绕到树后时通过独立掩码通道跳过景深虚化。
+照片展示规则：清单里有图时只展示清单里的图（桌面与移动端一致，移动端不再截断）；最多同时 16 张（超出时最旧的一张缩回树心退场）；卡片永远清晰——绕到树后时通过独立掩码通道跳过景深虚化。
 
 ## 项目结构
 
@@ -134,7 +134,7 @@ public/                          wasm 运行时、手部关键点模型
 纯静态项目，`npm run build` 产出的 `dist/` 可直接托管在 GitHub Pages、Vercel、Netlify、对象存储 + CDN 或自建 nginx 上。
 
 - **必须 HTTPS**：`getUserMedia` 只在安全上下文可用（`https://` 或 `localhost`）。静态托管平台自带证书；自建服务器需自配 TLS，否则「启动摄像头」不可用（鼠标、键盘操作不受影响）
-- **照片来源**：当前只走 `public/user-photos/manifest.json` 静态清单；用户手动上传的照片只在当前浏览器会话内临时显示，不落盘。接口上传/获取实现暂留但未启用，后续接后端时再恢复 `scripts/vite-photo-library.ts` 与 `src/photos/photoLibrary.ts` 中的接口调用
+- **照片来源**：走云端 `user-photos/manifest.json` 静态清单（域名见 `src/core/assets.ts`，CSP 与 `NetworkGuard` 已放行）；用户手动上传的照片只在当前浏览器会话内临时显示，不落盘。接口上传/获取实现暂留但未启用
 - **路径不挑目录**：构建产物使用相对路径，`dist/` 既可以作为站点根目录，也可以整体放进任意子目录（例如本地静态服务器访问 `http://127.0.0.1:5500/dist/index.html`），挂在 `https://example.com/tree/` 同样无需改配置
 - **模型文件**：`public/models/hand_landmarker.task` 已随仓库提交，部署产物自带，无需外网
 
@@ -179,7 +179,7 @@ npm run typecheck   # 仅类型检查
 | 打开页面一片空白 / 只看到说明 | 直接用 `file://` 打开了。请用 `npm run dev` 或 `start.bat` |
 | 「启动摄像头」无反应 | 页面不是 `https://` 或 `localhost`；或浏览器未授予权限 |
 | 识别很慢、状态栏提示显卡被占用 | 关掉同时运行的游戏 / 录屏 / 另一个 3D 页面 |
-| 部署后照片不显示 | 检查 `public/user-photos/manifest.json` 是否列出了文件名、图片是否随构建产物发布 |
+| 部署后照片不显示 | 检查云端 `user-photos/manifest.json` 是否列出了文件名、图片是否已上传到同一目录，且域名已在 `vite.config.ts` 的 CSP 与 `NetworkGuard.ts` 中放行 |
 | 核显上仍偏卡 | 用 `?q=low` 强制低档；或告诉我你的显卡型号，画质档位还能再调 |
 
 更多技术细节见 [模块契约](docs/CONTRACTS.md)、[技术调研](docs/tech-research.md)、[验收报告](docs/acceptance-report.md)。

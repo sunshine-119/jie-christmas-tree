@@ -50,6 +50,8 @@ const MUSIC_PREF = 'aurora.music';
 const CAMERA_PREF = 'aurora.camera';
 /** 没有手之后，粒子保持当前形态多久再缓慢收回成树 */
 const MORPH_HOLD_SECONDS = 3.5;
+/** 同时在树上环绕的照片上限（桌面与移动端一致，避免移动端被截断） */
+const MAX_LIBRARY_PHOTOS = 16;
 
 /**
  * 摄像头开着时的渲染帧率上限（0 = 不限）。
@@ -247,7 +249,7 @@ export class App {
     this.snowman = new Snowman(preset);
     this.rings = new GroundRings(preset);
     // --- 前景层 ---
-    this.photos = new PhotoManager({ camera: this.sm.camera, maxCards: 12 });
+    this.photos = new PhotoManager({ camera: this.sm.camera, maxCards: MAX_LIBRARY_PHOTOS });
     this.text = new ParticleText(this.sm.camera, preset);
 
     this.modules = [
@@ -1038,7 +1040,7 @@ export class App {
   }
 
   /**
-   * 照片来源：public/user-photos/manifest.json 里列出的静态图片；
+   * 照片来源：云端 user-photos/manifest.json 里列出的静态图片；
    * 清单为空时加载内置的 6 张示例卡片。接口方式暂未启用。
    */
   private async initPhotos(): Promise<void> {
@@ -1047,17 +1049,14 @@ export class App {
       void this.photos.loadDefaults();
       return;
     }
-    // 列表接口按修改时间倒序（最新在前）。取最新的 12 张后反转成「旧 → 新」依次加载：
-    // 最旧的图占第一个轨道位，最新上传的图排在最后；目录超过 12 张时最旧的（第一个）被挤掉，
-    // 新图始终在队尾——队列语义，与上传时的行为一致
-    await this.addLibraryCards(items.slice(0, 12).reverse());
+    // 清单按期望顺序排列，取前 MAX_LIBRARY_PHOTOS 张依次加载；桌面与移动端一致
+    await this.addLibraryCards(items.slice(0, MAX_LIBRARY_PHOTOS));
   }
 
-  /** 把本地照片库里的图片加载成卡片，逐张解码，失败的不打断整批 */
+  /** 把照片库里的图片加载成卡片，逐张解码，失败的不打断整批 */
   private async addLibraryCards(items: LibraryPhoto[]): Promise<void> {
-    // 手机只取前 6 张；并发限制为 2，避免 12 张大图同时解码把 CPU / 内存打满反而更慢
-    const isMobile = window.matchMedia('(max-width: 760px)').matches;
-    const targets = (isMobile ? items.slice(0, 6) : items).map((item) => ({
+    // 并发限制为 2，避免多张大图同时解码把 CPU / 内存打满；移动端同样加载全部清单照片
+    const targets = items.map((item) => ({
       url: item.url,
       caption: captionFromPhotoName(item.name),
     }));
