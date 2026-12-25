@@ -74,7 +74,7 @@ export class CameraPreview {
           <div class="preview__loading" data-testid="tracker-loading" aria-live="polite">
             <span class="preview__spinner" aria-hidden="true"></span>
             <p class="preview__loading-title">正在初始化手势识别…</p>
-            <p class="preview__loading-text">首次加载需下载识别模型，请保持网络畅通稍候</p>
+            <p class="preview__loading-text">首次需下载识别模型，请稍候</p>
           </div>
         </div>
         <div class="preview__bar">

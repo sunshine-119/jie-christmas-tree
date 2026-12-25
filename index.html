@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#02040f" />
     <!-- 尽早预载启动动图，避免慢网下图片还没解码就被 dismissBoot 撤掉而「闪一下 / 不显示」 -->
-    <link rel="preload" as="image" href="./boot-loading.webp" />
+    <link rel="preload" as="image" href="./boot-loading.gif" />
     <meta name="description" content="极光粒子圣诞树：用真实双手手势控制的 3D 粒子交互作品" />
     <title>极光粒子圣诞树</title>
     <link
@@ -53,8 +53,12 @@
         object-fit: contain;
         margin: 0 auto 24px;
         filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.45));
-        /* 部分 WebView 对动画 WebP 解码不稳（不播放 / 卡首帧），叠加 CSS 浮动保证画面始终在动 */
+        /* GIF 在微信 X5 / 各 WebView 都能稳定播放；再叠加 CSS 浮动作为双保险 */
         animation: boot-bob 1.8s ease-in-out infinite;
+      }
+      /* GIF 万一也加载失败，隐藏破图标记，避免占位 */
+      #boot .boot-loading.is-broken {
+        visibility: hidden;
       }
       @keyframes boot-bob {
         0%,
@@ -72,8 +76,9 @@
       }
       #boot p {
         margin: 0;
-        max-width: 34em;
+        max-width: min(34em, 90vw);
         color: rgba(215, 230, 255, 0.8);
+        text-wrap: pretty;
       }
       #boot code {
         padding: 2px 8px;
@@ -107,10 +112,15 @@
     <canvas id="scene" aria-label="极光粒子圣诞树三维场景"></canvas>
     <div id="ui-root"></div>
     <div id="boot">
-      <img class="boot-loading" src="./boot-loading.webp" alt="正在加载极光粒子圣诞树" />
+      <img
+        class="boot-loading"
+        src="./boot-loading.gif"
+        alt="正在加载极光粒子圣诞树"
+        onerror="this.classList.add('is-broken')"
+      />
       <div class="boot-help">
         <p>画面加载有点慢，请稍等片刻。</p>
-        <p>如果一直停在这里，请换用最新版 Chrome / Safari，或点右上角“…”选择“在浏览器中打开”。</p>
+        <p>如果一直停在这里，请换用最新版 Chrome / Safari，<br />或点右上角“…”选择“在浏览器中打开”。</p>
       </div>
     </div>
     <noscript>需要启用 JavaScript 才能体验极光粒子圣诞树。</noscript>

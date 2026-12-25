@@ -491,6 +491,7 @@
 }
 
 .preview__spinner {
+  flex: none;
   width: 30px;
   height: 30px;
   border: 3px solid rgba(143, 211, 255, 0.2);
@@ -1393,6 +1394,26 @@
     right: 12px;
     top: 12px;
     padding: 6px;
+  }
+
+  .preview__loading {
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .preview__spinner {
+    width: 24px;
+    height: 24px;
+    border-width: 2.5px;
+  }
+
+  .preview__loading-title {
+    font-size: 11px;
+  }
+
+  .preview__loading-text {
+    font-size: 10px;
+    line-height: 1.35;
   }
 
   .ui .preview.is-collapsed {
