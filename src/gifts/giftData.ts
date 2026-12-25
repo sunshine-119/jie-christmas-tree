@@ -7,12 +7,13 @@ export interface GiftContent {
   note: string;
   color: string;
   icon: 'star' | 'gift' | 'heart' | 'spark' | 'moon';
-  /** 商品图片，来自 public/shopping */
+  /** 商品图片，来自云端 shopping 目录 */
   image?: string;
 }
 
-/** 商品文件名即展示名称，图片放在 public/shopping 下。 */
-const shoppingImage = (name: string): string => `./shopping/${encodeURIComponent(name)}`;
+/** 商品图统一走云端地址，文件名即展示名称。 */
+const SHOPPING_IMAGE_BASE = 'https://file.v2.restarea.hzxsykj.cn/wxmp/xcx_images/xiaoting_img/shopping/';
+const shoppingImage = (name: string): string => `${SHOPPING_IMAGE_BASE}${encodeURIComponent(name)}`;
 
 /** 5 份树下礼物 + 1 份树顶星终极礼物。 */
 export const GIFT_CONTENTS: readonly GiftContent[] = [

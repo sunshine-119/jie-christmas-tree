@@ -12,8 +12,11 @@ export const PHOTO_LIBRARY_DIR_NAME = 'user-photos';
 /** 接口前缀（服务端路由，见 scripts/vite-photo-library.ts） */
 export const PHOTO_API_BASE = '/api/photos';
 
-/** 图片访问前缀 */
+/** 图片访问前缀（服务端路由用，需以 / 开头） */
 export const PHOTO_FILE_BASE = `/${PHOTO_LIBRARY_DIR_NAME}`;
+
+/** 前端访问前缀：用相对路径，兼容 base: './' 部署到子目录的场景 */
+const PHOTO_FILE_REL_BASE = `./${PHOTO_LIBRARY_DIR_NAME}`;
 
 /** 单张图片大小上限：20 MB */
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
@@ -37,7 +40,7 @@ export interface LibraryPhoto {
 
 /** 由文件名得到可访问的相对 URL（文件名可能含中文、空格） */
 export function photoUrl(name: string): string {
-  return `${PHOTO_FILE_BASE}/${encodeURIComponent(name)}`;
+  return `${PHOTO_FILE_REL_BASE}/${encodeURIComponent(name)}`;
 }
 
 /**
@@ -93,7 +96,7 @@ export function captionFromPhotoName(name: string): string {
  */
 export async function listStaticPhotos(): Promise<LibraryPhoto[]> {
   try {
-    const response = await fetch(`${PHOTO_FILE_BASE}/manifest.json`);
+    const response = await fetch(`${PHOTO_FILE_REL_BASE}/manifest.json`);
     if (!response.ok) return [];
     const data: unknown = await response.json();
     if (!Array.isArray(data)) return [];

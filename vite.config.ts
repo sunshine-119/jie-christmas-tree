@@ -38,7 +38,7 @@ function contentSecurityPolicy(): Plugin {
           "worker-src 'self' blob:",
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self' data:",
-          "img-src 'self' data: blob:",
+          "img-src 'self' data: blob: https://file.v2.restarea.hzxsykj.cn",
           "media-src 'self' blob:",
           "connect-src 'self'",
           "object-src 'none'",
